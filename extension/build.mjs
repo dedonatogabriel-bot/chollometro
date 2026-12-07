@@ -1,4 +1,4 @@
-// Construye la extensión en extension/dist: service worker + UI compartida (diag/dist) + manifest.
+// Construye la extensión en extension/dist: service worker + UI compartida (ui/dist) + manifest.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +6,8 @@ import { build } from 'vite';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const dist = join(aqui, 'dist');
-const ui = join(aqui, '..', 'diag', 'dist');
-if (!existsSync(join(ui, 'index.html'))) throw new Error('Falta diag/dist: ejecuta antes "npm run build -w diag"');
+const ui = join(aqui, '..', 'ui', 'dist');
+if (!existsSync(join(ui, 'index.html'))) throw new Error('Falta ui/dist: ejecuta antes "npm run build -w ui"');
 
 rmSync(dist, { recursive: true, force: true });
 await build({

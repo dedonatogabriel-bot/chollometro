@@ -4,12 +4,12 @@
   "version": "0.0.1",
   "description": "Buscador de chollos de segunda mano para mí: Android + extensión, todo construido en GitHub Actions.",
   "type": "module",
-  "workspaces": ["core", "diag", "extension", "android", "respaldo"],
+  "workspaces": ["core", "ui", "extension", "android", "respaldo"],
   "engines": { "node": ">=24" },
   "scripts": {
-    "test": "npm run test -w core",
-    "typecheck": "tsc -p core && tsc -p diag && tsc -p extension && tsc -p respaldo",
-    "build:diag": "npm run build -w diag",
+    "test": "npm run test -w core && npm run test -w ui",
+    "typecheck": "tsc -p core && tsc -p ui && tsc -p extension && tsc -p respaldo",
+    "build:ui": "npm run build -w ui",
     "build:extension": "npm run build -w extension",
     "diagnostico": "npm run diagnostico -w respaldo"
   },

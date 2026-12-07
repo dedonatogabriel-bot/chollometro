@@ -30,7 +30,7 @@ jobs:
           echo "CHOLLO_VERSION_CODE=$((A*10000 + B*100 + C))" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
-      - run: npm run build:diag
+      - run: npm run build:ui
       - run: npm run build:extension
       - name: Zip de la extensión
         run: cd extension/dist && zip -qr "$GITHUB_WORKSPACE/chollometro-extension-${CHOLLO_VERSION}.zip" .

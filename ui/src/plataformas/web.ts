@@ -1,4 +1,5 @@
 import type { HttpFn } from '@chollometro/core';
+import { PLAN_SERVIDOR } from '@chollometro/core';
 import type { Plataforma } from './tipos';
 
 /** Navegador normal (solo para desarrollo): el fetch del navegador choca con CORS en casi todas las fuentes. */
@@ -12,5 +13,6 @@ const http: HttpFn = async (p) => {
 export const web: Plataforma = {
   nombre: 'Navegador web (desarrollo; CORS bloquea casi todo)',
   http,
+  plan: PLAN_SERVIDOR,
   abrir: (url) => window.open(url, '_blank'),
 };

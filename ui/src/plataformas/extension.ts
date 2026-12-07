@@ -1,4 +1,5 @@
 import type { HttpFn, NavegadorFn, PeticionHttp, RespuestaHttp } from '@chollometro/core';
+import { PLAN_EXTENSION } from '@chollometro/core';
 import type { Plataforma } from './tipos';
 
 /*
@@ -21,6 +22,7 @@ const navegador: NavegadorFn = (o) => enviar<{ html: string; url: string }>({ ti
 export const extension: Plataforma = {
   nombre: 'Extensión · service worker + pestaña oculta',
   http,
+  plan: PLAN_EXTENSION,
   navegador,
   abrir: (url) => void chrome.tabs.create({ url }),
 };

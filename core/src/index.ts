@@ -3,3 +3,4 @@ export * from './fuentes';
 export * from './diagnostico';
 export * from './util/red';
 export * from './util/texto';
+export * from './buscador';

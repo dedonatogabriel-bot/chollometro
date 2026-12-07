@@ -13,6 +13,9 @@ import {
   parseVinted,
   parseWallapop,
   wallapop,
+  buscarEnTodas,
+  juntarAnuncios,
+  vaciarCache,
   type HttpFn,
 } from '../src';
 
@@ -143,5 +146,49 @@ describe('robustez', () => {
     const r = await wallapop.buscar('iphone', {}, { http });
     expect(r.ok).toBe(true);
     expect(n).toBe(2);
+  });
+});
+
+describe('buscador en paralelo', () => {
+  const rapido = (html: Record<string, string>): HttpFn => async (p) => {
+    const host = Object.keys(html).find((h) => p.url.includes(h));
+    return host ? { status: 200, headers: {}, body: html[host]! } : { status: 403, headers: {}, body: 'no' };
+  };
+
+  it('avisa a cada fuente según responde, aunque otras fallen, y usa la caché', async () => {
+    vaciarCache();
+    let llamadas = 0;
+    const base = rapido({ 'api.wallapop.com': fx('wallapop.json'), 'www.vinted.es': fx('vinted.html') });
+    const http: HttpFn = async (p) => (llamadas++, base(p));
+    const orden: string[] = [];
+    const rs = await buscarEnTodas('iphone 13', {}, { http }, { alResponder: (r) => orden.push(`${r.fuente}:${r.ok}`) });
+    expect(rs).toHaveLength(6);
+    expect(orden).toContain('wallapop:true');
+    expect(orden).toContain('vinted:true');
+    expect(orden).toContain('milanuncios:false');
+    const { anuncios } = juntarAnuncios(rs);
+    expect(anuncios.map((a) => a.fuente).sort()).toEqual(['vinted', 'vinted', 'wallapop', 'wallapop']);
+    const antes = llamadas;
+    await buscarEnTodas('iphone 13', {}, { http }, { fuentes: ['wallapop'] });
+    expect(llamadas).toBe(antes); // servido desde caché
+    await buscarEnTodas('iphone 13', {}, { http }, { fuentes: ['wallapop'], forzar: true });
+    expect(llamadas).toBe(antes + 1);
+  });
+
+  it('prueba el segundo método si el primero falla', async () => {
+    vaciarCache();
+    const http: HttpFn = async () => ({ status: 403, headers: {}, body: 'Just a moment...' });
+    const navegador = async (o: { url: string }) => ({ html: fx('todocoleccion.html'), url: o.url });
+    const [r] = await buscarEnTodas('iphone', {}, { http, navegador }, { fuentes: ['todocoleccion'], plan: { todocoleccion: ['http', 'navegador'] } });
+    expect(r!.ok).toBe(true);
+    expect(r!.metodo).toBe('navegador');
+    expect(r!.anuncios).toHaveLength(2);
+  });
+
+  it('en servidor solo consulta las fuentes que funcionan allí', async () => {
+    vaciarCache();
+    const http = rapido({});
+    const rs = await buscarEnTodas('iphone', {}, { http }, { entorno: 'servidor' });
+    expect(rs.map((r) => r.fuente).sort()).toEqual(['ebay', 'vinted', 'wallapop']);
   });
 });

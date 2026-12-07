@@ -10,14 +10,15 @@ aparece un chollo en una búsqueda guardada.
   GitHub Actions en [Releases](../../releases), y los datos se sincronizan con un repo privado.
 - **Coste 0 €.**
 
-> Estado: **Fase 0 (diagnóstico)**. Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
+> Estado: **Fase 1 (búsqueda al momento)**. Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
 
 ## Arquitectura
 
 ```
 core/        TypeScript puro: adaptadores de fuentes, normalización, (pronto) puntuación.
              No depende de ninguna plataforma: recibe una función `http` (y opcionalmente `navegador`) inyectada.
-diag/        Interfaz de diagnóstico (Fase 0). En la Fase 1 la sustituye ui/ (React + Vite + Tailwind).
+ui/          React + Vite + Tailwind, mobile-first, compartida por la app y la extensión. Detecta la plataforma
+             (Android / extensión / web) y le pide el HTTP y el navegador oculto a cada una.
 android/     Proyecto Capacitor. android/nativo es el proyecto Gradle.
              - HTTP NATIVO (CapacitorHttp), nunca fetch del WebView: sin CORS y con la conexión del móvil.
              - Plugin propio `Navegador` (NavegadorPlugin.java): WebView oculto para webs que exigen JS o detectan bots.
@@ -31,6 +32,7 @@ Cada fuente implementa la misma interfaz (`core/src/tipos.ts`):
 
 ```ts
 buscar(consulta, filtros, ctx, metodo?) → { ok, ms, status, anuncios: Anuncio[], error? }
+buscarEnTodas(consulta, filtros, ctx, opciones)   // en paralelo, cada fuente avisa al responder, caché, plan de métodos por plataforma
 ```
 
 declara desde dónde funciona (`dispositivo` / `servidor`) y con qué métodos (`http` / `navegador`).

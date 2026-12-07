@@ -1,8 +1,7 @@
-**Fase 0 · diagnóstico.** App y extensión mínimas que prueban cada fuente (HTTP nativo y navegador oculto) y
-miden cuánto tarda cada una.
+**Fase 1 · búsqueda al momento.** Interfaz definitiva (lista + ficha, filtros de precio, excluir palabras, orden),
+con todas las fuentes en paralelo apareciendo según responden, caché de 5 minutos y pantalla "Fuentes".
 
-- **Android:** descarga el `.apk`, ábrelo y permite "instalar apps desconocidas" para tu navegador.
-- **Extensión:** descomprime el `.zip` en una carpeta fija y cárgala en `chrome://extensions` (o `edge://extensions`)
-  con "Modo de desarrollador" → "Cargar descomprimida".
+- **Android:** descarga el `.apk` y ábrelo encima de la versión anterior.
+- **Extensión:** descomprime el `.zip` encima de la misma carpeta y pulsa recargar en `chrome://extensions` / `edge://extensions`.
 
-Pulsa **Probar fuentes** y luego **Copiar informe**.
+Sin puntuación todavía (Fase 2). eBay se activa al pegar las claves en *Ajustes*.

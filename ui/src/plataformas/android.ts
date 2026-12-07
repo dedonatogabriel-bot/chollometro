@@ -1,5 +1,6 @@
 import { CapacitorHttp, registerPlugin } from '@capacitor/core';
 import type { HttpFn, NavegadorFn } from '@chollometro/core';
+import { PLAN_ANDROID } from '@chollometro/core';
 import type { Plataforma } from './tipos';
 
 /** Plugin nativo propio (android/app/src/main/java/.../NavegadorPlugin.java): WebView oculto. */
@@ -37,6 +38,7 @@ const navegador: NavegadorFn = (o) => Navegador.cargar({ esperaMs: 1500, ...o })
 export const android: Plataforma = {
   nombre: 'Android · HTTP nativo + WebView oculto',
   http,
+  plan: PLAN_ANDROID,
   navegador,
   abrir: (url) => window.open(url, '_system'),
 };

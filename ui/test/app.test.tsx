@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { vaciarCache } from '@chollometro/core';
+import { App } from '../src/App';
+
+const fx = (n: string) => readFileSync(join(__dirname, '../../core/test/fixtures', n), 'utf8');
+
+beforeEach(() => {
+  vaciarCache();
+  localStorage.clear();
+  // Wallapop y Vinted responden; el resto da 403 (como desde un servidor).
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const u = String(url);
+      const ok = (body: string, ct = 'text/html') => new Response(body, { status: 200, headers: { 'content-type': ct } });
+      if (u.includes('api.wallapop.com')) return ok(fx('wallapop.json'), 'application/json');
+      if (u.includes('vinted.es')) return ok(fx('vinted.html'));
+      if (u.includes('api.github.com')) return ok('[]', 'application/json');
+      return new Response('no', { status: 403 });
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('App', () => {
+  it('busca, muestra los anuncios de las fuentes que responden y marca las que fallan', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByPlaceholderText(/qué buscas/i), 'iphone 13');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(screen.getByText('iPhone 13 128GB')).toBeTruthy());
+    expect(screen.getByText('iphone 13 128gb perfecto estado 86%')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText(/✘/).length).toBeGreaterThan(0));
+    // el más barato (la funda de 5 €) va primero con orden por precio
+    const titulos = screen.getAllByRole('button').map((b) => b.textContent ?? '');
+    expect(titulos.findIndex((t) => t.includes('Funda iPhone 13'))).toBeLessThan(titulos.findIndex((t) => t.includes('iPhone 13 128GB')));
+  });
+
+  it('excluir palabras oculta anuncios y la ficha se abre al pulsar uno', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByPlaceholderText(/qué buscas/i), 'iphone 13');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(screen.getByText('Funda iPhone 13')).toBeTruthy());
+    await user.type(screen.getByPlaceholderText(/excluir/i), 'funda');
+    expect(screen.queryByText('Funda iPhone 13')).toBeNull();
+    await user.click(screen.getByText('iPhone 13 128GB'));
+    expect(await screen.findByText('Abrir el anuncio')).toBeTruthy();
+  });
+});
