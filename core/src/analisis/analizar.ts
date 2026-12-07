@@ -315,7 +315,8 @@ export function analizar(anuncios: Anuncio[], consulta: string, op: OpcionesAnal
     if (trampa) banderas.push({ codigo: 'trampa', texto: `Menciona «${trampa}»`, grave: true });
     if (nubeGeneral && c < nubeGeneral.p10 * 0.5) banderas.push({ codigo: 'precio_bajo', texto: 'Precio por debajo de la mitad de lo normal', grave: true });
     if (a.fotos.length === 0 && a.fuente !== 'backmarket') banderas.push({ codigo: 'sin_fotos', texto: 'Sin fotos', grave: false });
-    else if (a.fotos.length === 1 && (a.fuente === 'wallapop' || a.fuente === 'milanuncios' || a.fuente === 'vinted')) {
+    else if (a.fotos.length === 1 && a.fuente === 'wallapop') {
+      // Solo Wallapop devuelve todas las fotos en la lista; en Vinted y Milanuncios la lista trae una sola aunque haya más.
       banderas.push({ codigo: 'una_foto', texto: 'Una sola foto', grave: false });
     }
     for (const b of banderas) chips.push({ texto: `⚠ ${b.texto}`, tono: 'malo' });
