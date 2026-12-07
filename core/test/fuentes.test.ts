@@ -208,3 +208,17 @@ describe('buscador en paralelo', () => {
     expect(rs.map((r) => r.fuente).sort()).toEqual(['ebay', 'vinted', 'wallapop']);
   });
 });
+
+
+describe('Vinted: detalle del artículo', () => {
+  it('saca todas las fotos y la descripción', async () => {
+    const { parseDetalleVinted } = await import('../src/fuentes/vinted');
+    const ld = '{"@type":"Product","description":"Muy buen estado\\n83% batería","image":"https://i/1.webp"}';
+    const fotos = JSON.stringify([{ url: 'https://i/1.webp' }, { url: 'https://i/2.webp' }, { url: 'https://i/3.webp' }]);
+    const flight = `x:{"a":{"photos":[{"url":"https://i/1.webp"}]},"photos":${fotos}}`;
+    const html = `<script type="application/ld+json">${ld}</script><script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`;
+    const d = parseDetalleVinted(html);
+    expect(d.fotos).toEqual(['https://i/1.webp', 'https://i/2.webp', 'https://i/3.webp']);
+    expect(d.descripcion).toContain('83% batería');
+  });
+});

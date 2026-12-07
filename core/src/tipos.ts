@@ -123,4 +123,11 @@ export interface Fuente {
   /** Métodos que implementa, en orden de preferencia. */
   metodos: Metodo[];
   buscar(consulta: string, filtros: Filtros, ctx: Contexto, metodo?: Metodo): Promise<ResultadoFuente>;
+  /** Completa un anuncio con lo que la lista no trae (todas las fotos, descripción). Se pide al abrir la ficha. */
+  detalle?(anuncio: Anuncio, ctx: Contexto): Promise<DetalleAnuncio>;
+}
+
+export interface DetalleAnuncio {
+  fotos?: string[];
+  descripcion?: string;
 }

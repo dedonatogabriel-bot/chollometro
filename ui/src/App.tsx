@@ -1,5 +1,5 @@
 import { analizar, buscarEnTodas, FUENTES, juntarAnuncios, vaciarCache } from '@chollometro/core';
-import type { Analizado, BusquedaGuardada, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } from '@chollometro/core';
+import type { Analizado, BusquedaGuardada, DetalleAnuncio, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } from '@chollometro/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustes } from './ajustes';
 import { EstadoFuentes } from './componentes/EstadoFuentes';
@@ -171,7 +171,24 @@ export function App() {
     return o;
   }, [analisis, ocultarRiesgo, corte, orden]);
 
-  const sel = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
+  const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
+  // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
+  const [detalles, setDetalles] = useState<Record<string, DetalleAnuncio | 'cargando' | 'error'>>({});
+  useEffect(() => {
+    const an = selBase?.anuncio;
+    if (!an || !ctx || detalles[an.id]) return;
+    const f = FUENTES.find((x) => x.id === an.fuente);
+    if (!f?.detalle) return;
+    setDetalles((d) => ({ ...d, [an.id]: 'cargando' }));
+    f.detalle(an, ctx).then(
+      (r) => setDetalles((d) => ({ ...d, [an.id]: r })),
+      () => setDetalles((d) => ({ ...d, [an.id]: 'error' })),
+    );
+  }, [selBase?.anuncio.id, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const det = selBase ? detalles[selBase.anuncio.id] : undefined;
+  const sel = selBase && det && typeof det === 'object'
+    ? { ...selBase, anuncio: { ...selBase.anuncio, fotos: det.fotos?.length ? det.fotos : selBase.anuncio.fotos, descripcion: det.descripcion ?? selBase.anuncio.descripcion } }
+    : selBase;
   const cuentas = useMemo(() => {
     const c: Record<Etiqueta, number> = { chollo: 0, buen_precio: 0, normal: 0, caro: 0 };
     for (const a of analisis.analizados) c[a.etiqueta]++;
@@ -313,7 +330,7 @@ export function App() {
         </div>
         <div className={`min-h-0 min-w-0 flex-col ${sel ? 'flex' : 'hidden md:flex'}`}>
           {sel ? (
-            <Ficha a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
+            <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
           ) : nube ? (
             <Mercado analisis={analisis} onElegir={(a) => setSelId(a.anuncio.id)} />
           ) : (

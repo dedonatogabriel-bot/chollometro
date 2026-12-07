@@ -1,4 +1,4 @@
-import type { Anuncio, Filtros, Fuente } from '../tipos';
+import type { Anuncio, DetalleAnuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
 import { extraerJsonTras } from '../util/texto';
 import { conHttps, ejecutar, obtenerHtml, estadoDesdeTexto, filtrarPrecio, leer, num, str, pistaHtml, sinVerificacion } from './comun';
@@ -90,11 +90,47 @@ export function parseVinted(html: string): { anuncios: Anuncio[]; total?: number
   return { anuncios };
 }
 
+/**
+ * Página de un artículo: la descripción va en el JSON-LD (`Product.description`) o en la meta description, y
+ * todas las fotos en el flight, en `"photos":[{… "url": f800 …}]`. Se coge la lista con más fotos.
+ */
+export function parseDetalleVinted(html: string): DetalleAnuncio {
+  const out: DetalleAnuncio = {};
+  const ld = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
+  if (ld) {
+    try {
+      const j = JSON.parse(ld[1]!) as { description?: unknown; image?: unknown };
+      if (typeof j.description === 'string' && j.description.trim()) out.descripcion = j.description.trim();
+      if (typeof j.image === 'string') out.fotos = [j.image];
+    } catch {
+      /* JSON-LD roto: seguimos con el flight */
+    }
+  }
+  const flight = flightDeHtml(html);
+  let mejor: string[] = [];
+  for (let desde = 0; ; ) {
+    const i = flight.indexOf('"photos":[', desde);
+    if (i < 0) break;
+    desde = i + 10;
+    const r = extraerJsonTras(flight, '"photos":', i);
+    if (r && Array.isArray(r.valor)) {
+      const urls = (r.valor as Record<string, unknown>[]).map((f) => str(f?.url)).filter((u): u is string => !!u);
+      if (urls.length > mejor.length) mejor = urls;
+    }
+  }
+  if (mejor.length) out.fotos = mejor.map((u) => conHttps(u)!);
+  return out;
+}
+
 export const vinted: Fuente = {
   id: 'vinted',
   nombre: 'Vinted',
   entornos: ['dispositivo', 'servidor'],
   metodos: ['http', 'navegador'],
+  async detalle(a, ctx) {
+    const { html } = await obtenerHtml(ctx, a.url, 'http', 'Vinted');
+    return parseDetalleVinted(html);
+  },
   buscar(consulta, filtros, ctx, metodo = 'http') {
     return ejecutar('vinted', metodo, ctx, async () => {
       const { html, status } = await obtenerHtml(ctx, urlBusquedaVinted(consulta, filtros), metodo, 'Vinted');

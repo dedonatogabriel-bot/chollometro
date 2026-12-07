@@ -1,14 +1,37 @@
 import { NOMBRE_COMPONENTE, PESOS, sugerirOferta } from '@chollometro/core';
 import type { Analizado, Componente, Nube, Perfil } from '@chollometro/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { colorNota, euros, hace, NOMBRE_ESTADO, NOMBRE_FUENTE, veredicto } from '../formato';
 import { Anillo } from './Anillo';
 import { NubePrecios } from './NubePrecios';
 import { ChipEl, Foto, Fuente, Insignia } from './Pieza';
 
+function Visor({ fotos, inicio, onCambiar, onCerrar }: { fotos: string[]; inicio: number; onCambiar: (i: number) => void; onCerrar: () => void }) {
+  const ir = (d: number) => onCambiar((inicio + d + fotos.length) % fotos.length);
+  useEffect(() => {
+    const t = (e: KeyboardEvent) => (e.key === 'Escape' ? onCerrar() : e.key === 'ArrowRight' ? ir(1) : e.key === 'ArrowLeft' ? ir(-1) : undefined);
+    window.addEventListener('keydown', t);
+    return () => window.removeEventListener('keydown', t);
+  });
+  return (
+    <div role="dialog" aria-label="Foto ampliada" className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={onCerrar}>
+      <img src={fotos[inicio]} alt="" referrerPolicy="no-referrer" className="max-h-[92dvh] max-w-[96vw] object-contain" onClick={(e) => e.stopPropagation()} />
+      {fotos.length > 1 && (
+        <>
+          <button aria-label="Anterior" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-2 text-2xl text-white" onClick={(e) => { e.stopPropagation(); ir(-1); }}>‹</button>
+          <button aria-label="Siguiente" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-2 text-2xl text-white" onClick={(e) => { e.stopPropagation(); ir(1); }}>›</button>
+          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">{inicio + 1} / {fotos.length}</span>
+        </>
+      )}
+      <button aria-label="Cerrar" className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xl text-white" onClick={onCerrar}>✕</button>
+    </div>
+  );
+}
+
 const ORDEN: Componente[] = ['precio', 'estado', 'encaje', 'vendedor', 'seguridad', 'frescura', 'referencia'];
 
-export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, onElegir }: {
+export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onVolver, onAbrir, onElegir }: {
+  cargandoDetalle?: boolean;
   a: Analizado;
   todos: Analizado[];
   nube?: Nube;
@@ -20,6 +43,7 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
 }) {
   const x = a.anuncio;
   const [foto, setFoto] = useState(0);
+  const [ampliada, setAmpliada] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const oferta = sugerirOferta(a, nube);
   const mismoGrupo = todos.filter((t) => t.grupo === a.grupo);
@@ -27,6 +51,7 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
 
   return (
     <section className="entra min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+      {ampliada && <Visor fotos={x.fotos} inicio={foto} onCambiar={setFoto} onCerrar={() => setAmpliada(false)} />}
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-borde bg-fondo/90 px-3 py-2 backdrop-blur md:hidden">
         <button onClick={onVolver} className="rounded-lg px-2 py-1 text-sm text-acento">← Resultados</button>
       </div>
@@ -35,10 +60,13 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
           <div>
         {/* Galería */}
         <div className="overflow-hidden rounded-2xl border border-borde bg-panel">
-          <Foto src={x.fotos[foto]} className="h-72 w-full object-contain md:h-96" alt={x.titulo} />
+          <button type="button" aria-label="Ampliar foto" className="block w-full cursor-zoom-in" onClick={() => setAmpliada(true)}>
+            <Foto src={x.fotos[foto]} className="h-72 w-full object-contain md:h-96" alt={x.titulo} />
+          </button>
+          {cargandoDetalle && <p className="px-3 pb-1 text-[11px] text-tenue">Cargando todas las fotos y la descripción…</p>}
           {x.fotos.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto p-2">
-              {x.fotos.slice(0, 10).map((f, i) => (
+              {x.fotos.slice(0, 20).map((f, i) => (
                 <button key={f + i} onClick={() => setFoto(i)} className={`shrink-0 overflow-hidden rounded-lg ring-2 ${i === foto ? 'ring-acento' : 'ring-transparent'}`}>
                   <Foto src={f} className="size-14" />
                 </button>
