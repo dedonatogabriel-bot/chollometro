@@ -26,5 +26,5 @@ Tiempos de una sola ejecución; "HTTP" = petición directa, "Navegador" = WebVie
 | Vinted | ✅ HTTP 1,4 s · 96 | ✅ 0,87 s / ✅ 5,4 s | ✅ 1,26 s / ✅ 6,9 s | HTTP; navegador solo de respaldo |
 | Milanuncios | ❌ 403 (Imperva) | ✅ 0,94 s / ✅ 4,6 s | ✅ 0,97 s / ✅ 7,2 s · 41 | HTTP desde dispositivo; no en servidor |
 | Todocolección | ❌ 403 (Cloudflare) | ❌ 403 / ✅ 2,6 s · 24 | ✅ 0,44 s / ✅ 5,2 s · 24 | Android HTTP; PC con pestaña oculta |
-| Back Market | ❌ 403 (Cloudflare) | 200 sin tarjetas leídas / ✅ 3,7 s · 6 | ❌ 403 / ❌ 0 | En revisión (parser corregido en 0.0.2) |
+| Back Market | ❌ 403 (Cloudflare) | ✅ 0,5 s · 31 (0.0.2) / ✅ 5,4 s | ❌ 403 / ❌ 0 con 0.0.1; pendiente de 0.0.2 | HTTP en PC; móvil por confirmar |
 | eBay | pendiente de claves | pendiente | pendiente | API oficial Browse |
