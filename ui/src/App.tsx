@@ -3,16 +3,20 @@ import type { Analizado, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustes } from './ajustes';
 import { EstadoFuentes } from './componentes/EstadoFuentes';
+import { Activity, RefreshCw, Search, Settings, SlidersHorizontal } from 'lucide-react';
 import { Ficha } from './componentes/Ficha';
-import { NubePrecios } from './componentes/NubePrecios';
+import { Mercado } from './componentes/Mercado';
 import { Tarjeta } from './componentes/Tarjeta';
 import { COLOR_FUENTE, euros, NOMBRE_FUENTE } from './formato';
+import { resultadosDemo } from './demo';
 import { detectarPlataforma } from './plataformas/detectar';
 import type { Plataforma } from './plataformas/tipos';
 
 type Orden = 'nota' | 'precio' | 'recientes';
 type Corte = 'todos' | 'buenos' | 'chollos';
 const REPO = 'dedonatogabriel-bot/chollometro';
+/** Si una web pide verificación («¿eres humano?»), abrirla en el navegador la resuelve y se guardan las cookies. */
+const SITIO: Partial<Record<string, string>> = { milanuncios: 'https://www.milanuncios.com/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/', vinted: 'https://www.vinted.es/' };
 
 const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-acento/60';
 
@@ -43,11 +47,25 @@ export function App() {
   const [primero, setPrimero] = useState<number>();
   const [total, setTotal] = useState<number>();
   const [selId, setSelId] = useState<string>();
+  const [filtros, setFiltros] = useState(false);
   const [panel, setPanel] = useState<'' | 'fuentes' | 'ajustes'>('');
   const [nueva, setNueva] = useState<{ v: string; url: string }>();
   const idBusqueda = useRef(0);
 
   useEffect(() => void detectarPlataforma().then(setPlat), []);
+
+  // ?demo → datos de ejemplo sin red (para ver y probar la interfaz). ?demo&sel=N abre la ficha N.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('demo')) return;
+    const rs = resultadosDemo();
+    setResultados(Object.fromEntries(rs.map((r) => [r.fuente, r])));
+    setConsulta('iphone 13');
+    setBuscado('iphone 13');
+    setPrimero(260);
+    setTotal(3100);
+    if (q.get('sel')) setTimeout(() => setSelId(q.get('sel')!), 50);
+  }, []);
 
   useEffect(() => {
     if (!plat) return;
@@ -129,35 +147,37 @@ export function App() {
   const mejor = analisis.analizados.find((a) => !a.banderas.some((b) => b.grave));
   const nube = analisis.nube;
   const rs = Object.values(resultados);
+  const fallos = rs.filter((r) => !(r.ok && r.anuncios.length) && aj.fuentes[r.fuente] && !r.error?.includes('faltan las claves'));
 
   if (!plat) return <div className="grid h-full place-items-center text-tenue">Cargando…</div>;
 
+  const sinDatos = analisis.analizados.length === 0;
   return (
-    <div className="mx-auto flex h-dvh max-w-[1500px] flex-col">
-      <header className="space-y-3 px-3 pb-2 pt-3 md:px-5">
+    <div className="mx-auto flex h-dvh max-w-[1600px] flex-col">
+      <header className="space-y-2 px-3 pb-2 pt-3 md:px-5">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <div className="grid size-8 place-items-center rounded-xl bg-acento font-black text-black">€</div>
-            <h1 className="text-lg font-extrabold tracking-tight">Chollómetro</h1>
-            <span className="hidden text-[11px] text-tenue sm:inline">v{__VERSION__}</span>
+            <h1 className="hidden text-lg font-extrabold tracking-tight sm:block">Chollómetro</h1>
           </div>
-          <span className="flex-1" />
-          <button className="rounded-lg px-2.5 py-1.5 text-sm text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}>Fuentes</button>
-          <button className="rounded-lg px-2.5 py-1.5 text-sm text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}>Ajustes</button>
+          <form className="flex min-w-0 flex-1 gap-2 md:max-w-3xl" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" size={18} />
+              <input className="w-full rounded-2xl border border-borde bg-panel py-2.5 pl-10 pr-3 text-base outline-none transition focus:border-acento/70 focus:ring-4 focus:ring-acento/10" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
+            </div>
+            <button aria-label="Buscar" className="grid shrink-0 place-items-center rounded-2xl bg-acento px-3 font-bold text-black transition hover:brightness-110 active:scale-95 md:px-5"><Search size={20} className="md:hidden" /><span className="hidden md:inline">Buscar</span></button>
+          </form>
+          <span className="hidden flex-1 md:block" />
+          <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-white/5 md:hidden ${filtros ? 'text-acento' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
+          <button aria-label="Estado de las fuentes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}><Activity size={20} /></button>
+          <button aria-label="Ajustes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}><Settings size={20} /></button>
         </div>
         {nueva && (
           <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2 text-sm text-amber-200">
             Hay una versión nueva ({nueva.v}). <button className="font-bold underline" onClick={() => plat.abrir(nueva.url)}>Descargarla</button>
           </p>
         )}
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
-          <div className="relative min-w-0 flex-1">
-            <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input className="w-full rounded-2xl border border-borde bg-panel py-3 pl-10 pr-3 text-base outline-none focus:border-acento/70 focus:ring-4 focus:ring-acento/10" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5, bici…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
-          </div>
-          <button className="rounded-2xl bg-acento px-5 font-bold text-black transition hover:brightness-110 active:scale-95">Buscar</button>
-        </form>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className={`${filtros ? 'flex' : 'hidden'} flex-wrap items-center gap-2 text-sm md:flex`}>
           <input className={`${entrada} w-[4.5rem]`} inputMode="numeric" placeholder="Mín €" value={min} onChange={(e) => setMin(e.target.value)} />
           <input className={`${entrada} w-[4.5rem]`} inputMode="numeric" placeholder="Máx €" value={max} onChange={(e) => setMax(e.target.value)} />
           <input className={`${entrada} w-44`} placeholder="Excluir: roto, funda…" value={excluir} onChange={(e) => setExcluir(e.target.value)} />
@@ -165,22 +185,35 @@ export function App() {
           <select className={entrada} value={orden} onChange={(e) => setOrden(e.target.value as Orden)}><option value="nota">Mejor nota</option><option value="precio">Más baratos</option><option value="recientes">Más recientes</option></select>
           <label className="flex items-center gap-1.5 text-tenue"><input type="checkbox" checked={ocultarRiesgo} onChange={(e) => setOcultarRiesgo(e.target.checked)} /> Ocultar riesgo</label>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible">
           {FUENTES.map((f) => {
             const r = resultados[f.id];
             const on = aj.fuentes[f.id];
-            const fallo = r && !(r.ok && r.anuncios.length);
+            const sinClaves = r?.error?.includes('faltan las claves');
+            const fallo = r && !(r.ok && r.anuncios.length) && !sinClaves;
             return (
-              <button key={f.id} title={r?.error} onClick={() => setAj({ fuentes: { ...aj.fuentes, [f.id]: !on } })}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-borde bg-panel' : 'border-transparent bg-transparent text-tenue/50 line-through'} ${fallo && on ? 'border-malo/40 text-malo' : ''}`}>
+              <button key={f.id} title={r?.error} onClick={() => (fallo && on ? setPanel('fuentes') : setAj({ fuentes: { ...aj.fuentes, [f.id]: !on } }))}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-borde bg-panel' : 'border-transparent text-tenue/50 line-through'} ${fallo && on ? 'border-malo/40 text-malo' : ''}`}>
                 <span className={`size-2 rounded-full ${buscando && on && !r ? 'animate-pulse' : ''}`} style={{ background: fallo ? '#fb7185' : COLOR_FUENTE[f.id], opacity: on ? 1 : 0.3 }} />
                 {NOMBRE_FUENTE[f.id]}
-                {r && on && <span className="text-tenue">{r.ok ? `${r.anuncios.length} · ${(r.ms / 1000).toFixed(1)}s` : '✘'}</span>}
+                {r && on && <span className="text-tenue">{sinClaves ? 'sin claves' : r.ok && r.anuncios.length ? `${r.anuncios.length} · ${(r.ms / 1000).toFixed(1)}s` : '✘'}</span>}
               </button>
             );
           })}
-          {total != null && <span className="ml-auto self-center text-[11px] text-tenue">1.º en {primero != null ? (primero / 1000).toFixed(2) : '—'} s · todo en {(total / 1000).toFixed(1)} s</span>}
+          {total != null && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-[11px] text-tenue">1.º en {primero != null ? (primero / 1000).toFixed(2) : '—'} s · todo en {(total / 1000).toFixed(1)} s · v{__VERSION__}</span>}
         </div>
+        {fallos.length > 0 && (
+          <div className="rounded-xl border border-malo/30 bg-malo/10 p-2 text-xs text-malo">
+            {fallos.map((r) => (
+              <p key={r.fuente}>
+                <strong>{NOMBRE_FUENTE[r.fuente]}</strong>: {r.ok ? 'respondió sin anuncios' : r.error}
+                {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon/i.test(r.error ?? '') && (
+                  <button className="ml-2 rounded bg-malo/20 px-1.5 py-0.5 font-semibold underline" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
+                )}
+              </p>
+            ))}
+          </div>
+        )}
       </header>
 
       {panel === 'fuentes' && <EstadoFuentes resultados={rs} plat={plat} ctx={ctx!} onCerrar={() => setPanel('')} />}
@@ -194,24 +227,15 @@ export function App() {
         </section>
       )}
 
-      {/* Resumen del mercado */}
-      {nube && (
-        <div className="space-y-2 px-3 pb-2 md:px-5">
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <Dato titulo="Anuncios" valor={String(analisis.analizados.length)} sub={analisis.descartados.length ? `${analisis.descartados.length} descartados (fundas, otros modelos…)` : 'analizados'} />
-            <Dato titulo="Mediana" valor={euros(nube.p50)} sub={`P25–P75: ${euros(nube.p25)}–${euros(nube.p75)}`} />
-            <Dato titulo="Chollos" valor={String(cuentas.chollo)} color="#22d3a0" sub={`${cuentas.buen_precio} buen precio`} />
-            {mejor && <Dato titulo="Mejor opción" valor={euros(mejor.coste)} color="#ff7a1a" sub={`nota ${mejor.nota} · ${NOMBRE_FUENTE[mejor.anuncio.fuente]}`} />}
-            {analisis.referencia && <Dato titulo="Reacondicionado" valor={euros(analisis.referencia.precio)} sub="referencia Back Market" />}
-          </div>
-          <div className="hidden rounded-2xl border border-borde bg-panel px-3 py-1 md:block">
-            <NubePrecios datos={analisis.analizados} nube={nube} activo={sel} onElegir={(a) => setSelId(a.anuncio.id)} alto={104} />
-          </div>
-        </div>
-      )}
-
-      <main className="flex min-h-0 flex-1 gap-3 px-3 pb-3 md:px-5">
-        <div className={`flex min-h-0 flex-col ${sel ? 'hidden md:flex' : 'flex'} w-full md:w-[30rem] md:shrink-0`}>
+      <main className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-3 pb-3 md:grid-cols-[27rem_minmax(0,1fr)] md:px-5">
+        <div className={`min-h-0 min-w-0 flex-col ${sel ? 'hidden md:flex' : 'flex'}`}>
+          {nube && !sel && (
+            <div className="mb-2 flex gap-2 overflow-x-auto md:hidden">
+              <Dato titulo="Mediana" valor={euros(nube.p50)} sub={`${euros(nube.p25)}–${euros(nube.p75)}`} />
+              <Dato titulo="Chollos" valor={String(cuentas.chollo)} color="#22d3a0" sub={`${cuentas.buen_precio} buen precio`} />
+              {mejor && <Dato titulo="Mejor" valor={euros(mejor.coste)} color="#ff7a1a" sub={`nota ${mejor.nota}`} />}
+            </div>
+          )}
           {analisis.analizados.length > 0 && (
             <div className="mb-2 flex items-center gap-1.5 text-xs">
               {([['todos', `Todos ${analisis.analizados.length}`], ['buenos', `Buenos ${cuentas.chollo + cuentas.buen_precio}`], ['chollos', `Chollos ${cuentas.chollo}`]] as const).map(([k, t]) => (
@@ -226,13 +250,13 @@ export function App() {
             {!buscando && total != null && lista.length === 0 && (
               <div className="rounded-2xl border border-borde bg-panel p-6 text-center text-tenue">
                 <p className="font-semibold text-texto">Sin resultados</p>
-                <p className="mt-1 text-sm">Prueba con otras palabras, quita filtros o revisa el estado de las <button className="underline" onClick={() => setPanel('fuentes')}>fuentes</button>.</p>
+                <p className="mt-1 text-sm">Prueba con otras palabras, quita filtros o revisa el estado de las fuentes.</p>
               </div>
             )}
             {!buscando && total != null && lista.length > 0 && (
-              <button className="w-full rounded-xl border border-borde py-2 text-sm text-tenue hover:text-texto" onClick={() => void buscar(true)}>Actualizar resultados</button>
+              <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2 text-sm text-tenue hover:text-texto" onClick={() => void buscar(true)}><RefreshCw size={14} /> Actualizar resultados</button>
             )}
-            {!buscando && total == null && rs.length === 0 && (
+            {sinDatos && !buscando && total == null && (
               <div className="rounded-2xl border border-dashed border-borde p-8 text-center text-tenue">
                 <p className="text-lg font-bold text-texto">Busca algo y te digo si es un chollo</p>
                 <p className="mt-1 text-sm">Consulto {FUENTES.length} webs a la vez, limpio los anuncios que no son el producto, comparo precios y puntúo cada uno de 0 a 100.</p>
@@ -240,11 +264,15 @@ export function App() {
             )}
           </div>
         </div>
-        {sel ? (
-          <Ficha a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
-        ) : (
-          <div className="hidden flex-1 place-items-center rounded-2xl border border-dashed border-borde text-tenue md:grid">Elige un anuncio para ver su ficha y la decisión</div>
-        )}
+        <div className={`min-h-0 min-w-0 flex-col ${sel ? 'flex' : 'hidden md:flex'}`}>
+          {sel ? (
+            <Ficha a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
+          ) : nube ? (
+            <Mercado analisis={analisis} onElegir={(a) => setSelId(a.anuncio.id)} />
+          ) : (
+            <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-borde text-tenue">El análisis del mercado aparecerá aquí</div>
+          )}
+        </div>
       </main>
     </div>
   );

@@ -1,10 +1,9 @@
-**Fase 2 · puntuación y nueva interfaz.** Cada anuncio recibe una nota 0-100 con reglas fijas (sin IA), una etiqueta
-(Chollo / Buen precio / Normal / Caro) y chips con el porqué.
+**Rediseño de la interfaz.**
 
-- Limpieza: descarta fundas, cajas vacías, «busco», otros modelos y valores extremos (MAD).
-- Nube de precios (P10-P90) por capacidad, con gráfico y tu anuncio resaltado.
-- Banderas de riesgo (precio sospechoso, iCloud/bloqueado, Bizum…), veredicto, desglose de la nota y oferta sugerida con mensaje.
-- Arreglo: las fotos de Milanuncios ya cargan.
+- Panel de mercado al abrir la búsqueda (mediana, chollos, riesgo, nube de precios, las 3 mejores opciones) y ficha en dos columnas.
+- Móvil rehecho: buscador a todo ancho, tarjetas compactas, ficha a pantalla completa.
+- Los errores de cada fuente se ven en pantalla (antes solo en un texto emergente) y, si una web pide verificación, un botón para abrirla.
+- eBay sin claves ya no sale como fallo.
+- Modo demo (`?demo`) con datos de ejemplo para ver la interfaz sin red.
 
-- **Android:** descarga el `.apk` y ábrelo encima de la versión anterior.
-- **Extensión:** descomprime el `.zip` encima de la misma carpeta y pulsa recargar en `chrome://extensions` / `edge://extensions`.
+Android: instala el `.apk` encima. Extensión: descomprime el `.zip` encima y recarga en `edge://extensions`.

@@ -26,11 +26,13 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
   const pesos = PESOS[perfil];
 
   return (
-    <section className="entra min-h-0 flex-1 overflow-y-auto">
+    <section className="entra min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-borde bg-fondo/90 px-3 py-2 backdrop-blur md:hidden">
         <button onClick={onVolver} className="rounded-lg px-2 py-1 text-sm text-acento">← Resultados</button>
       </div>
-      <div className="mx-auto max-w-3xl space-y-4 p-4">
+      <div className="space-y-4 p-1 pb-6 md:pr-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div>
         {/* Galería */}
         <div className="overflow-hidden rounded-2xl border border-borde bg-panel">
           <Foto src={x.fotos[foto]} className="h-72 w-full object-contain md:h-96" alt={x.titulo} />
@@ -45,6 +47,8 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
           )}
         </div>
 
+          </div>
+          <div className="space-y-4">
         {/* Cabecera */}
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -73,6 +77,13 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
         {/* Chips */}
         <div className="flex flex-wrap gap-1.5">{a.chips.filter((c) => !c.texto.startsWith('⚠')).map((c, i) => <ChipEl key={i} c={c} />)}</div>
 
+            <button className="w-full rounded-xl bg-acento px-4 py-3 font-bold text-black shadow-lg shadow-acento/20 transition hover:brightness-110" onClick={onAbrir}>
+              Abrir el anuncio en {NOMBRE_FUENTE[x.fuente]} ↗
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-2">
+          <div className="space-y-4">
         {/* Desglose */}
         <div className="rounded-2xl border border-borde bg-panel p-4">
           <h3 className="mb-3 text-sm font-semibold">Cómo se calcula la nota</h3>
@@ -90,6 +101,26 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
           {a.banderas.length > 0 && <p className="mt-3 text-xs text-malo">Las banderas de riesgo restan puntos a la nota final.</p>}
         </div>
 
+        {/* Negociación */}
+        <div className="rounded-2xl border border-borde bg-panel p-4">
+          <h3 className="mb-2 text-sm font-semibold">Negociación</h3>
+          {oferta.negociable ? (
+            <>
+              <p className="text-sm">Ofrece <strong className="text-lg text-acento">{euros(oferta.oferta)}</strong> <span className="text-tenue">(−{oferta.descuento}% sobre {euros(x.precio)})</span></p>
+              <ul className="mt-1 list-disc pl-5 text-xs text-tenue">{oferta.motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+              <p className="mt-3 rounded-xl bg-panel2 p-3 text-sm leading-relaxed">{oferta.mensaje}</p>
+              <button
+                className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium hover:bg-white/15"
+                onClick={() => void navigator.clipboard.writeText(oferta.mensaje).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); })}
+              >{copiado ? 'Copiado ✔' : 'Copiar mensaje'}</button>
+            </>
+          ) : (
+            <p className="text-sm text-tenue">{oferta.motivos[0] ?? 'No hay margen claro para regatear.'}</p>
+          )}
+        </div>
+
+          </div>
+          <div className="space-y-4">
         {/* Mercado */}
         {nube && (
           <div className="rounded-2xl border border-borde bg-panel p-4">
@@ -111,24 +142,6 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
           </div>
         )}
 
-        {/* Negociación */}
-        <div className="rounded-2xl border border-borde bg-panel p-4">
-          <h3 className="mb-2 text-sm font-semibold">Negociación</h3>
-          {oferta.negociable ? (
-            <>
-              <p className="text-sm">Ofrece <strong className="text-lg text-acento">{euros(oferta.oferta)}</strong> <span className="text-tenue">(−{oferta.descuento}% sobre {euros(x.precio)})</span></p>
-              <ul className="mt-1 list-disc pl-5 text-xs text-tenue">{oferta.motivos.map((m) => <li key={m}>{m}</li>)}</ul>
-              <p className="mt-3 rounded-xl bg-panel2 p-3 text-sm leading-relaxed">{oferta.mensaje}</p>
-              <button
-                className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium hover:bg-white/15"
-                onClick={() => void navigator.clipboard.writeText(oferta.mensaje).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); })}
-              >{copiado ? 'Copiado ✔' : 'Copiar mensaje'}</button>
-            </>
-          ) : (
-            <p className="text-sm text-tenue">{oferta.motivos[0] ?? 'No hay margen claro para regatear.'}</p>
-          )}
-        </div>
-
         {/* Datos */}
         <div className="rounded-2xl border border-borde bg-panel p-4">
           <h3 className="mb-2 text-sm font-semibold">Datos del anuncio</h3>
@@ -146,10 +159,8 @@ export function Ficha({ a, todos, nube, perfil, referencia, onVolver, onAbrir, o
           {x.descripcion && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-tenue">{x.descripcion}</p>}
         </div>
 
-        <button className="w-full rounded-xl bg-acento px-4 py-3 font-bold text-black shadow-lg shadow-acento/20 transition hover:brightness-110" onClick={onAbrir}>
-          Abrir el anuncio en {NOMBRE_FUENTE[x.fuente]} ↗
-        </button>
-        <div className="h-6" />
+          </div>
+        </div>
       </div>
     </section>
   );

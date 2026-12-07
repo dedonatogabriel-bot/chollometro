@@ -35,8 +35,8 @@ describe('App', () => {
     render(<App />);
     await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
-    await waitFor(() => expect(screen.getByText('iPhone 13 128GB')).toBeTruthy());
-    expect(screen.getByText('iphone 13 128gb perfecto estado 86%')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText('iPhone 13 128GB').length).toBeGreaterThan(0));
+    expect(screen.getAllByText('iphone 13 128gb perfecto estado 86%').length).toBeGreaterThan(0);
     // la funda no es el producto: se descarta del análisis
     expect(screen.queryByText('Funda iPhone 13')).toBeNull();
     // cada tarjeta lleva su puntuación
@@ -50,8 +50,8 @@ describe('App', () => {
     render(<App />);
     await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
-    await waitFor(() => expect(screen.getByText('iPhone 13 128GB')).toBeTruthy());
-    await user.click(screen.getByText('iPhone 13 128GB'));
+    await waitFor(() => expect(screen.getAllByText('iPhone 13 128GB').length).toBeGreaterThan(0));
+    await user.click(screen.getAllByText('iPhone 13 128GB')[0]!);
     expect(await screen.findByText(/Cómo se calcula la nota/)).toBeTruthy();
     expect(screen.getByText(/Veredicto/)).toBeTruthy();
     expect(screen.getByText('Negociación')).toBeTruthy();

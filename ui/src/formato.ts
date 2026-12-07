@@ -1,7 +1,7 @@
 import type { Analizado, Anuncio, Etiqueta, Nube } from '@chollometro/core';
 
 export const euros = (n: number | undefined) =>
-  n == null || !Number.isFinite(n) ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
+  n == null || !Number.isFinite(n) ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: Math.abs(n) < 20 && n % 1 ? 2 : 0 }) + ' €';
 
 export function hace(ms?: number): string {
   if (!ms) return '';

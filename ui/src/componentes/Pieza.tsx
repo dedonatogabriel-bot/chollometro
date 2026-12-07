@@ -5,7 +5,7 @@ import { ETIQUETA, COLOR_FUENTE, NOMBRE_FUENTE } from '../formato';
 export function Insignia({ e, grande }: { e: Etiqueta; grande?: boolean }) {
   const x = ETIQUETA[e];
   return (
-    <span className={`inline-flex items-center rounded-full font-bold tracking-wide ${grande ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[11px]'}`} style={{ color: x.color, background: x.fondo }}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full font-bold tracking-wide ${grande ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[11px]'}`} style={{ color: x.color, background: x.fondo }}>
       {x.texto}
     </span>
   );

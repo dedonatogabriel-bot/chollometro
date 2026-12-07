@@ -7,7 +7,7 @@ export function Tarjeta({ a, activa, onClick, indice }: { a: Analizado; activa: 
   const x = a.anuncio;
   const extra = a.coste - x.precio;
   const riesgo = a.banderas.some((b) => b.grave);
-  const chips = [...a.chips.filter((c) => c.tono === 'malo' && c.texto.startsWith('⚠')), ...a.chips.filter((c) => !c.texto.startsWith('⚠'))].slice(0, 4);
+  const chips = [...a.chips.filter((c) => c.tono === 'malo' && c.texto.startsWith('⚠')), ...a.chips.filter((c) => !c.texto.startsWith('⚠'))].slice(0, 3);
   return (
     <button
       onClick={onClick}
