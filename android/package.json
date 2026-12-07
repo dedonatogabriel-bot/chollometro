@@ -1,0 +1,9 @@
+{
+  "name": "@chollometro/android",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": { "sync": "cap sync android" },
+  "dependencies": { "@capacitor/android": "^9.1.0", "@capacitor/core": "^9.1.0", "@chollometro/diag": "*" },
+  "devDependencies": { "@capacitor/cli": "^9.1.0" }
+}

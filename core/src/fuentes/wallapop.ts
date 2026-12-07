@@ -1,0 +1,96 @@
+import type { Anuncio, Fuente } from '../tipos';
+import { CABECERAS_NAVEGADOR, jsonDe, pedir, qs } from '../util/red';
+import { conHttps, ejecutar, estadoDesdeTexto, fecha, filtrarPrecio, leer, num, str } from './comun';
+
+const ORDEN: Record<string, string | undefined> = {
+  recientes: 'newest',
+  precio_asc: 'price_low_to_high',
+  precio_desc: 'price_high_to_low',
+  relevancia: undefined,
+};
+
+export function urlBusquedaWallapop(consulta: string, f: Parameters<Fuente['buscar']>[1] = {}): string {
+  return (
+    'https://api.wallapop.com/api/v3/search?' +
+    qs({
+      keywords: consulta,
+      source: 'search_box',
+      order_by: f.orden ? ORDEN[f.orden] : undefined,
+      min_sale_price: f.precioMin,
+      max_sale_price: f.precioMax,
+      latitude: f.lat,
+      longitude: f.lon,
+      distance_in_km: f.lat != null && f.radioKm ? f.radioKm : undefined,
+    })
+  );
+}
+
+/** Busca la lista de anuncios en las distintas formas que ha tenido la respuesta de la API. */
+function listaItems(json: unknown): unknown[] {
+  for (const ruta of ['data.section.payload.items', 'search_objects', 'data.section.items', 'items']) {
+    const v = leer(json, ruta);
+    if (Array.isArray(v)) return v;
+  }
+  throw new Error('Wallapop: no encuentro la lista de anuncios en la respuesta (¿ha cambiado el formato?)');
+}
+
+export function parseWallapop(json: unknown): Anuncio[] {
+  return listaItems(json).map((it): Anuncio => {
+    const o = it as Record<string, unknown>;
+    const id = str(o.id) ?? '';
+    const precio = num(leer(o, 'price.amount')) ?? num(o.price) ?? NaN;
+    const imgs = (Array.isArray(o.images) ? o.images : []) as Record<string, unknown>[];
+    const fotos = imgs
+      .map((i) => str(leer(i, 'urls.big')) ?? str(leer(i, 'urls.medium')) ?? str(leer(i, 'original')) ?? str(leer(i, 'medium')))
+      .filter((u): u is string => !!u)
+      .map((u) => conHttps(u)!);
+    const slug = str(o.web_slug);
+    const ciudad = str(leer(o, 'location.city'));
+    const cp = str(leer(o, 'location.postal_code'));
+    const dist = num(o.distance);
+    return {
+      id: `wallapop:${id}`,
+      fuente: 'wallapop',
+      idFuente: id,
+      titulo: str(o.title) ?? '',
+      descripcion: str(o.description),
+      precio,
+      aceptaEnvio: Boolean(leer(o, 'shipping.user_allows_shipping') ?? leer(o, 'shipping.item_is_shippable')),
+      ubicacion: [ciudad, cp].filter(Boolean).join(' ') || undefined,
+      distanciaKm: dist != null ? (dist > 1000 ? dist / 1000 : dist) : undefined,
+      estado: estadoDesdeTexto(str(leer(o, 'condition.text')) ?? str(o.condition)),
+      estadoTexto: str(leer(o, 'condition.text')) ?? str(o.condition),
+      fotos,
+      vendedor: str(o.user_id) ? { id: str(o.user_id) } : undefined,
+      publicado: fecha(o.created_at),
+      actualizado: fecha(o.modified_at),
+      url: slug ? `https://es.wallapop.com/item/${slug}` : `https://es.wallapop.com/item/${id}`,
+      reservado: Boolean(leer(o, 'reserved.flag')),
+      vendido: Boolean(leer(o, 'sold.flag')),
+    };
+  });
+}
+
+export const wallapop: Fuente = {
+  id: 'wallapop',
+  nombre: 'Wallapop',
+  entornos: ['dispositivo', 'servidor'],
+  metodos: ['http'],
+  buscar(consulta, filtros, ctx, metodo = 'http') {
+    return ejecutar('wallapop', metodo, ctx, async () => {
+      const r = await pedir(ctx.http, {
+        url: urlBusquedaWallapop(consulta, filtros),
+        headers: {
+          'User-Agent': CABECERAS_NAVEGADOR['User-Agent']!,
+          Accept: 'application/json, text/plain, */*',
+          'Accept-Language': 'es-ES,es;q=0.9',
+          'x-deviceos': '0',
+          Origin: 'https://es.wallapop.com',
+          Referer: 'https://es.wallapop.com/',
+        },
+      });
+      const json = jsonDe(r, 'Wallapop');
+      return { status: r.status, anuncios: filtrarPrecio(parseWallapop(json), filtros.precioMin, filtros.precioMax) };
+    });
+  },
+};

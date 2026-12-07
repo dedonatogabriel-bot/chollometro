@@ -1,0 +1,8 @@
+{
+  "name": "@chollometro/respaldo",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": { "diagnostico": "tsx src/diagnostico.ts" },
+  "dependencies": { "@chollometro/core": "*" }
+}

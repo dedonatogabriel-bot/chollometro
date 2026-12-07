@@ -1,0 +1,7 @@
+{
+  "appId": "es.chollometro.app",
+  "appName": "Chollómetro",
+  "webDir": "../diag/dist",
+  "android": { "path": "nativo" },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}

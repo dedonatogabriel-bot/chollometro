@@ -1,0 +1,32 @@
+name: Crear clave de firma del APK (una sola vez)
+# Genera la keystore de Android DENTRO de Actions, la cifra con AES-256 usando el secreto
+# ANDROID_KEYSTORE_PASSWORD (que pone Gabi) y guarda solo el fichero cifrado en el repo.
+# Así nadie ve nunca la clave en claro y queda respaldada en GitHub.
+on: workflow_dispatch
+
+permissions: { contents: write }
+
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Crear y cifrar
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PW}" ]; then echo "::error::Falta el secreto ANDROID_KEYSTORE_PASSWORD"; exit 1; fi
+          if [ "${#PW}" -lt 20 ]; then echo "::error::ANDROID_KEYSTORE_PASSWORD debe tener al menos 20 caracteres"; exit 1; fi
+          if [ -f android/firma.jks.enc ]; then echo "::error::La firma ya existe: no la sobrescribo (cambiarla obligaría a desinstalar la app)"; exit 1; fi
+          keytool -genkeypair -keystore "$RUNNER_TEMP/firma.jks" -alias chollometro -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass:env PW -keypass:env PW -dname "CN=Chollometro, O=Personal, C=ES"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:PW -in "$RUNNER_TEMP/firma.jks" -out android/firma.jks.enc
+          rm -f "$RUNNER_TEMP/firma.jks"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/firma.jks.enc
+          git commit -m "Clave de firma del APK (cifrada)"
+          git push

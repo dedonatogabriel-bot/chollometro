@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Chollómetro",
+  "short_name": "Chollómetro",
+  "description": "Busca chollos de segunda mano en varias webs a la vez (uso personal).",
+  "version": "0.0.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3E8pt/Vw70qPjhRnQkq438ldtxZSxzq59vFZsvaVvB2roeaaXtbB3H2AMF13Ko4gF9Gx5biDoUFYkegod0Jgd/4SHE8lcfMZtl2URj2vgugcZGAeskbmMdcDid0n6pfjkhMp1yqt222uBWwOGESvzQuXzRQAcod2d65rOjOpuUaStpohEc3iMU+DvGpsjmVA33Pjgds0d9qE0EGcGxQouvuOhnY3WTXb8+Vmm4uqsxF85IVA+5y9qJH3gxyIbzaAp9joUqaZ6J1w9qx3vyiJWEfcyFoMMvOfOgejWqlNpsBjeegKthVIYmuoeSmhbR5KAzyUsovDryzABIQwSD7dCQIDAQAB",
+  "minimum_chrome_version": "120",
+  "action": { "default_title": "Abrir Chollómetro", "default_icon": "iconos/icono-128.png" },
+  "icons": { "128": "iconos/icono-128.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "tabs", "scripting", "declarativeNetRequest", "alarms", "notifications"],
+  "host_permissions": [
+    "https://api.wallapop.com/*",
+    "https://es.wallapop.com/*",
+    "https://www.vinted.es/*",
+    "https://www.milanuncios.com/*",
+    "https://searchapi.gw.milanuncios.com/*",
+    "https://api.ebay.com/*",
+    "https://www.todocoleccion.net/*",
+    "https://www.backmarket.es/*",
+    "https://api.github.com/*"
+  ]
+}

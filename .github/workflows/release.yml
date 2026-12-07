@@ -1,0 +1,64 @@
+name: Release (APK firmado + extensión)
+# Se lanza al subir una etiqueta vX.Y.Z. Compila TODO aquí, nunca en local.
+on:
+  push:
+    tags: ['v*']
+
+permissions: { contents: write }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CHOLLO_VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Versión
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          echo "CHOLLO_VERSION=$V" >> "$GITHUB_ENV"
+          # versionCode creciente: MAYOR*10000 + MENOR*100 + PARCHE
+          IFS=. read -r A B C <<< "${V%%-*}"
+          echo "CHOLLO_VERSION_CODE=$((A*10000 + B*100 + C))" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:diag
+      - run: npm run build:extension
+      - name: Zip de la extensión
+        run: cd extension/dist && zip -qr "$GITHUB_WORKSPACE/chollometro-extension-${CHOLLO_VERSION}.zip" .
+      - run: npx cap sync android
+        working-directory: android
+      - name: Descifrar la clave de firma
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ ! -f android/firma.jks.enc ] || [ -z "${PW}" ]; then
+            echo "::error::Falta la firma: crea el secreto ANDROID_KEYSTORE_PASSWORD y ejecuta el workflow 'Crear clave de firma'"; exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:PW -in android/firma.jks.enc -out "$RUNNER_TEMP/firma.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/firma.jks" >> "$GITHUB_ENV"
+      - name: Compilar APK firmado
+        working-directory: android/nativo
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: chollometro
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/chollometro-${CHOLLO_VERSION}.apk"
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - name: Comprobar la firma
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "chollometro-${CHOLLO_VERSION}.apk" | head -5
+      - name: Publicar la Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          PRE=""; case "$CHOLLO_VERSION" in 0.*) PRE="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" $PRE --title "Chollómetro $CHOLLO_VERSION" --notes-file docs/notas-version.md \
+            "chollometro-${CHOLLO_VERSION}.apk" "chollometro-extension-${CHOLLO_VERSION}.zip"

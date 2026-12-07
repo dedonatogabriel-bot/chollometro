@@ -1,0 +1,30 @@
+name: Diagnóstico de fuentes (servidor)
+# Prueba real de cada fuente desde los servidores de GitHub (EE. UU.).
+# Diario: si una web cambia su formato o nos bloquea, el job falla y GitHub me avisa por correo.
+on:
+  workflow_dispatch:
+    inputs:
+      consulta: { description: 'Búsqueda de prueba', default: 'iphone 13' }
+  schedule:
+    - cron: '17 6 * * *'
+  push:
+    branches: [main]
+    paths: ['core/**', 'respaldo/**', '.github/workflows/diagnostico.yml']
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run diagnostico
+        env:
+          CONSULTA: ${{ inputs.consulta || 'iphone 13' }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          EXIGIR_WALLAPOP: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: diagnostico-servidor, path: respaldo/salida, retention-days: 30 }

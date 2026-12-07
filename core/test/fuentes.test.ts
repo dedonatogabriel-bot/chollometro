@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  diagnosticar,
+  ebay,
+  informeMarkdown,
+  parseBackmarket,
+  parseEbay,
+  parseMilanuncios,
+  parsePrecio,
+  parseTodocoleccion,
+  parseVinted,
+  parseWallapop,
+  wallapop,
+  type HttpFn,
+} from '../src';
+
+const fx = (n: string) => readFileSync(join(__dirname, 'fixtures', n), 'utf8');
+
+describe('utilidades', () => {
+  it('parsePrecio entiende formatos españoles e ingleses', () => {
+    expect(parsePrecio('5,00 €')).toBe(5);
+    expect(parsePrecio('1.234,50 €')).toBe(1234.5);
+    expect(parsePrecio('240.00')).toBe(240);
+    expect(parsePrecio('1.234')).toBe(1234);
+    expect(parsePrecio('1,234.50')).toBe(1234.5);
+    expect(parsePrecio(389)).toBe(389);
+    expect(parsePrecio('gratis')).toBeNaN();
+  });
+});
+
+describe('contrato: Wallapop', () => {
+  it('normaliza la respuesta de la API v3', () => {
+    const a = parseWallapop(JSON.parse(fx('wallapop.json')));
+    expect(a).toHaveLength(2);
+    expect(a[0]).toMatchObject({
+      id: 'wallapop:abc123',
+      precio: 350,
+      aceptaEnvio: true,
+      ubicacion: 'Madrid 28001',
+      distanciaKm: 2.5,
+      url: 'https://es.wallapop.com/item/iphone-13-128gb-123',
+      fotos: ['https://cdn.wallapop.com/b.jpg'],
+    });
+    expect(a[1]!.reservado).toBe(true);
+    expect(a[1]!.aceptaEnvio).toBe(false);
+  });
+  it('avisa claramente si cambia el formato', () => {
+    expect(() => parseWallapop({ otra: 1 })).toThrow(/formato/);
+  });
+});
+
+describe('contrato: Vinted', () => {
+  it('extrae los anuncios del flight RSC repartido en varios trozos', () => {
+    const { anuncios } = parseVinted(fx('vinted.html'));
+    expect(anuncios).toHaveLength(2);
+    expect(anuncios[0]).toMatchObject({
+      id: 'vinted:11117562276',
+      precio: 240,
+      comision: 12.7,
+      estado: 'muy_bueno',
+      url: 'https://www.vinted.es/items/11117562276-iphone-13-128gb-perfecto-estado-86',
+    });
+    expect(anuncios[1]!.comision).toBe(15.7);
+    expect(anuncios[1]!.vendedor?.profesional).toBe(true);
+  });
+  it('detecta un cambio de formato', () => {
+    expect(() => parseVinted('<html>nada</html>')).toThrow(/formato/);
+  });
+});
+
+describe('contrato: Milanuncios', () => {
+  it('lee __INITIAL_PROPS__ y descarta los "busco"', () => {
+    const { anuncios, total } = parseMilanuncios(fx('milanuncios.html'));
+    expect(total).toBe(1391);
+    expect(anuncios.map((a) => a.idFuente)).toEqual(['610599875', '2']);
+    expect(anuncios[0]).toMatchObject({
+      precio: 389,
+      estado: 'como_nuevo',
+      ubicacion: 'Córdoba',
+      reservado: false,
+      url: 'https://www.milanuncios.com/iphone/iphone-13-610599875.htm',
+    });
+    expect(anuncios[0]!.fotos[0]).toMatch(/^https:\/\/images\.milanuncios\.com/);
+    expect(anuncios[1]!.reservado).toBe(true);
+  });
+});
+
+describe('contrato: eBay', () => {
+  it('normaliza item_summary/search', () => {
+    const { anuncios, total } = parseEbay(JSON.parse(fx('ebay.json')));
+    expect(total).toBe(2);
+    expect(anuncios[0]).toMatchObject({ precio: 329.99, envio: 4.99, estado: 'bueno', ubicacion: 'Valencia 46001' });
+    expect(anuncios[0]!.vendedor).toMatchObject({ valoracion: 4.975, numValoraciones: 1300 });
+    expect(anuncios[1]).toMatchObject({ estado: 'nuevo', referencia: 'nuevo' });
+  });
+  it('sin claves falla con un mensaje claro y sin lanzar', async () => {
+    const http: HttpFn = async () => ({ status: 200, headers: {}, body: '{}' });
+    const r = await ebay.buscar('iphone', {}, { http });
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/claves/);
+  });
+});
+
+describe('contrato: Todocolección', () => {
+  it('lee las tarjetas de lote', () => {
+    const a = parseTodocoleccion(fx('todocoleccion.html'));
+    expect(a).toHaveLength(2);
+    expect(a[0]).toMatchObject({ idFuente: '719302065', titulo: 'CAJA VACIA IPHONE 13 MIDNIGHT 126 GB', precio: 5 });
+    expect(a[0]!.fotos[0]).toBe('https://cloud10.todocoleccion.online/x/719302065.jpg');
+    expect(a[1]).toMatchObject({ titulo: 'IPHONE 13 PRO & CARGADOR', precio: 1234.5 });
+  });
+});
+
+describe('contrato: Back Market', () => {
+  it('lee precio reacondicionado y nuevo de referencia', () => {
+    const a = parseBackmarket(fx('backmarket.html'));
+    expect(a.map((x) => x.titulo)).toEqual(['iPhone 13', 'iPhone 13 mini']);
+    expect(a[0]).toMatchObject({ precio: 287, referencia: 'reacondicionado', url: 'https://www.backmarket.es/es-es/p/iphone-13' });
+    expect(a[0]!.estadoTexto).toContain('739');
+  });
+});
+
+describe('robustez', () => {
+  it('un 403 se registra como error sin tumbar al resto', async () => {
+    const http: HttpFn = async (p) =>
+      p.url.includes('wallapop') ? { status: 200, headers: {}, body: fx('wallapop.json') } : { status: 403, headers: {}, body: 'Forbidden' };
+    const inf = await diagnosticar({ http }, { entorno: 'test' });
+    const w = inf.filas.find((f) => f.fuente === 'wallapop')!;
+    expect(w.ok).toBe(true);
+    expect(w.resultados).toBe(2);
+    const v = inf.filas.find((f) => f.fuente === 'vinted')!;
+    expect(v).toMatchObject({ ok: false, status: 403 });
+    expect(informeMarkdown(inf)).toContain('| Wallapop | http | ✅ | 200 |');
+  });
+  it('reintenta ante 5xx y se recupera', async () => {
+    let n = 0;
+    const http: HttpFn = async () => (++n < 2 ? { status: 503, headers: {}, body: '' } : { status: 200, headers: {}, body: fx('wallapop.json') });
+    const r = await wallapop.buscar('iphone', {}, { http });
+    expect(r.ok).toBe(true);
+    expect(n).toBe(2);
+  });
+});

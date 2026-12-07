@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Chollómetro</string>
+    <string name="title_activity_main">Chollómetro</string>
+    <string name="package_name">es.chollometro.app</string>
+    <string name="custom_url_scheme">es.chollometro.app</string>
+</resources>
