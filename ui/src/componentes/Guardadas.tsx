@@ -47,7 +47,7 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
   const favs = Object.entries(estado.marcas ?? {}).filter(([, m]) => m.e === 'fav').sort((a, b) => b[1].t - a[1].t);
   const setAv = (c: Partial<typeof av>) => void cambiar((e) => ({ ...e, avisos: { ...e.avisos, ...c }, avisosModificado: Date.now() }));
   return (
-    <section className="mx-3 mb-2 max-h-[60vh] space-y-3 overflow-y-auto rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
+    <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm md:p-8">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold">Búsquedas guardadas ({estado.busquedas.length})</h2>
         {onProbar && <button className={entrada} onClick={onProbar}>Probar aviso</button>}

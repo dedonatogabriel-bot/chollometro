@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Plataforma } from '../plataformas/tipos';
 
 /** Estado de las fuentes: lo último que pasó en la búsqueda actual + una prueba completa con todos los métodos. */
-export function EstadoFuentes({ resultados, plat, ctx, onCerrar }: { resultados: ResultadoFuente[]; plat: Plataforma; ctx: Contexto; onCerrar: () => void }) {
+export function EstadoFuentes({ resultados, plat, ctx, onCerrar, total }: { resultados: ResultadoFuente[]; plat: Plataforma; ctx: Contexto; onCerrar: () => void; total?: number }) {
   const [filas, setFilas] = useState<FilaDiagnostico[]>([]);
   const [probando, setProbando] = useState(false);
   const [informe, setInforme] = useState('');
@@ -18,9 +18,9 @@ export function EstadoFuentes({ resultados, plat, ctx, onCerrar }: { resultados:
   }
 
   return (
-    <section className="mx-3 mb-2 space-y-2 rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
+    <section className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 text-sm md:p-8">
       <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Estado de las fuentes</h2>
+        <h2 className="ancho text-[28px] font-extrabold">Estado de las fuentes</h2>{total != null && <span className="text-tenue">· todo en {(total / 1000).toFixed(1)} s · v{__VERSION__}</span>}
         <span className="flex-1" />
         <button onClick={onCerrar}>Cerrar</button>
       </div>
