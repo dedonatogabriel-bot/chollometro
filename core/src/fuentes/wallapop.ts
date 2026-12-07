@@ -6,8 +6,11 @@ const ORDEN: Record<string, string | undefined> = {
   recientes: 'newest',
   precio_asc: 'price_low_to_high',
   precio_desc: 'price_high_to_low',
-  relevancia: undefined,
+  relevancia: 'most_relevance',
 };
+
+/** Sin ubicación, la API usa la de la IP (desde EE. UU. devuelve 0 resultados): por defecto, centro de España. */
+export const UBICACION_POR_DEFECTO = { lat: 40.4168, lon: -3.7038 };
 
 export function urlBusquedaWallapop(consulta: string, f: Parameters<Fuente['buscar']>[1] = {}): string {
   return (
@@ -15,11 +18,12 @@ export function urlBusquedaWallapop(consulta: string, f: Parameters<Fuente['busc
     qs({
       keywords: consulta,
       source: 'search_box',
-      order_by: f.orden ? ORDEN[f.orden] : undefined,
+      order_by: ORDEN[f.orden ?? 'relevancia'],
       min_sale_price: f.precioMin,
       max_sale_price: f.precioMax,
-      latitude: f.lat,
-      longitude: f.lon,
+      latitude: f.lat ?? UBICACION_POR_DEFECTO.lat,
+      longitude: f.lon ?? UBICACION_POR_DEFECTO.lon,
+      search_country: 'ES',
       distance_in_km: f.lat != null && f.radioKm ? f.radioKm : undefined,
     })
   );

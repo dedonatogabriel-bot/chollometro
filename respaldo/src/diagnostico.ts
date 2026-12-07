@@ -12,10 +12,12 @@ const salida = join(process.cwd(), 'salida');
 mkdirSync(salida, { recursive: true });
 
 let n = 0;
+const ultimos = new Map<string, string>();
 const http: HttpFn = async (p) => {
   const r = await httpNode(p);
   const host = new URL(p.url).hostname.replace(/^www\./, '');
   const ext = (r.headers['content-type'] ?? '').includes('json') ? 'json' : 'html';
+  ultimos.set(host, `HTTP ${r.status} · ${r.body.slice(0, 600).replace(/\s+/g, ' ')}`);
   // No guardamos respuestas de autenticación (tokens).
   if (!p.url.includes('oauth2')) writeFileSync(join(salida, `${String(++n).padStart(2, '0')}-${host}-${r.status}.${ext}`), r.body);
   return r;
@@ -29,6 +31,9 @@ const inf = await diagnosticar(
   },
   { entorno: 'GitHub Actions (servidor, EE. UU.)', consulta, alLlegar: (f) => console.log(`${f.ok ? 'OK ' : 'ERR'} ${f.fuente}/${f.metodo} ${f.ms} ms ${f.resultados} ${f.error ?? ''}`) },
 );
+for (const f of inf.filas.filter((x) => !x.ok)) {
+  for (const [host, cuerpo] of ultimos) if (host.includes(f.fuente)) console.log(`\n[${f.fuente}] inicio de la respuesta: ${cuerpo}`);
+}
 const md = informeMarkdown(inf);
 console.log('\n' + md);
 writeFileSync(join(salida, 'informe.json'), JSON.stringify(inf, null, 2));
