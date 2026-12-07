@@ -26,5 +26,9 @@ Tiempos de una sola ejecución; "HTTP" = petición directa, "Navegador" = WebVie
 | Vinted | ✅ HTTP 1,4 s · 96 | ✅ 0,87 s / ✅ 5,4 s | ✅ 1,26 s / ✅ 6,9 s | HTTP; navegador solo de respaldo |
 | Milanuncios | ❌ 403 (Imperva) | ✅ 0,94 s / ✅ 4,6 s | ✅ 0,97 s / ✅ 7,2 s · 41 | HTTP desde dispositivo; no en servidor |
 | Todocolección | ❌ 403 (Cloudflare) | ❌ 403 / ✅ 2,6 s · 24 | ✅ 0,44 s / ✅ 5,2 s · 24 | Android HTTP; PC con pestaña oculta |
-| Back Market | ❌ 403 (Cloudflare) | ✅ 0,5 s · 31 (0.0.2) / ✅ 5,4 s | ❌ 403 / ❌ 0 con 0.0.1; pendiente de 0.0.2 | HTTP en PC; móvil por confirmar |
+| Back Market | ❌ 403 (Cloudflare) | ✅ 0,5 s · 31 / ✅ 5,4 s (0.0.2) | ❌ 403 / ✅ 3,1 s · 31 (0.0.2) | PC HTTP; móvil WebView oculto |
 | eBay | pendiente de claves | pendiente | pendiente | API oficial Browse |
+
+**Conclusión Fase 0:** 5 de las 6 fuentes funcionan gratis y de forma estable desde los dispositivos (eBay pendiente de claves).
+Desde servidor solo Wallapop y Vinted (y eBay con claves). Primeros resultados en 0,2-0,3 s; lo más lento (WebView/pestaña oculta) tarda 3-9 s.
+Vinted devuelve 94-96 anuncios por búsqueda; el HTML pesa ~4 MB.
