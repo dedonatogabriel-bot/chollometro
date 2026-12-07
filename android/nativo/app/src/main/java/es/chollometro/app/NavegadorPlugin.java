@@ -25,7 +25,9 @@ import androidx.core.content.ContextCompat;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
@@ -158,5 +160,40 @@ public class NavegadorPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("permiso", permiso);
         call.resolve(r);
+    }
+
+    /** Lanza ya una revisión (la misma que la horaria) y responde cuando termina (máx. 5 min). */
+    @PluginMethod
+    public void revisarAhora(final PluginCall call) {
+        final WorkManager wm = WorkManager.getInstance(getContext());
+        final OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(RevisionWorker.class).build();
+        wm.enqueue(req);
+        new Thread(() -> {
+            try {
+                for (int i = 0; i < 300; i++) {
+                    WorkInfo info = wm.getWorkInfoById(req.getId()).get();
+                    if (info != null && info.getState().isFinished()) break;
+                    Thread.sleep(1000);
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("No se pudo esperar a la revisión: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** Muestra una notificación de prueba para comprobar permisos y canal. */
+    @PluginMethod
+    public void probarAviso(PluginCall call) {
+        try {
+            org.json.JSONObject a = new org.json.JSONObject();
+            a.put("titulo", "Chollómetro: aviso de prueba");
+            a.put("cuerpo", "Si ves esto, las notificaciones funcionan.");
+            a.put("tipo", "chollos");
+            Avisos.mostrar(getContext(), a);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se pudo mostrar el aviso: " + e.getMessage());
+        }
     }
 }

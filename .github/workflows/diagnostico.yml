@@ -28,3 +28,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diagnostico-servidor, path: respaldo/salida, retention-days: 30 }
+      - name: Avisar por ntfy si falla
+        if: failure() && github.event_name == 'schedule'
+        env: { NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}' }
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          curl -sS -X POST https://ntfy.sh/ -H 'Content-Type: application/json' \
+            -d "{\"topic\":\"$NTFY_TOPIC\",\"title\":\"Chollómetro: la prueba diaria ha fallado\",\"message\":\"Una web ha cambiado o nos bloquea desde el servidor. Mira el job en GitHub Actions.\",\"click\":\"https://github.com/${{ github.repository }}/actions/workflows/diagnostico.yml\",\"priority\":4}"

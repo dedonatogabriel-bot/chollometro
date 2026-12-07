@@ -9,6 +9,8 @@ interface NavegadorPlugin {
   leer(o: { clave: string }): Promise<{ valor: string | null }>;
   escribir(o: { clave: string; valor: string }): Promise<void>;
   prepararAvisos(o: { activos: boolean; cadenciaMin: number }): Promise<{ permiso: boolean }>;
+  revisarAhora(): Promise<void>;
+  probarAviso(): Promise<void>;
 }
 const Navegador = registerPlugin<NavegadorPlugin>('Navegador');
 
@@ -47,4 +49,6 @@ export const android: Plataforma = {
   leer: async (clave) => (await Navegador.leer({ clave })).valor,
   escribir: (clave, valor) => Navegador.escribir({ clave, valor }),
   prepararAvisos: (o) => Navegador.prepararAvisos(o),
+  revisarAhora: async () => { await Navegador.revisarAhora(); return 0; },
+  probarAviso: () => Navegador.probarAviso(),
 };

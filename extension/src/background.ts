@@ -109,7 +109,7 @@ async function navegador(o: { url: string; timeoutMs?: number; esperaMs?: number
 }
 
 chrome.runtime.onMessage.addListener((msg: { tipo: string; peticion?: Peticion; url?: string; timeoutMs?: number; esperaMs?: number }, _s, responder) => {
-  if (msg.tipo === 'revisar-ahora') return false;
+  if (msg.tipo === 'revisar-ahora' || msg.tipo === 'probar-aviso') return false;
   const tarea =
     msg.tipo === 'http'
       ? http(msg.peticion!)
@@ -200,6 +200,11 @@ chrome.runtime.onStartup.addListener(() => void programar());
 void programar();
 
 chrome.runtime.onMessage.addListener((msg: { tipo: string }, _s, responder) => {
+  if (msg.tipo === 'probar-aviso') {
+    notificar({ titulo: 'Chollómetro: aviso de prueba', cuerpo: 'Si ves esto, las notificaciones funcionan.', tipo: 'chollos', total: 0 });
+    responder({ ok: true, valor: 0 });
+    return false;
+  }
   if (msg.tipo !== 'revisar-ahora') return false;
   revisarAhora().then((n) => responder({ ok: true, valor: n }), (e: unknown) => responder({ ok: false, error: e instanceof Error ? e.message : String(e) }));
   return true;

@@ -90,6 +90,28 @@ describe('bajadas e historial', () => {
   });
 });
 
+describe('salud de las fuentes', () => {
+  it('avisa al 3.º fallo seguido, una sola vez, y al recuperarse', async () => {
+    const e = estadoVacio();
+    e.busquedas.push(nuevaBusqueda({ consulta: 'x' }, AHORA));
+    const esperar = async () => {};
+    const fecha = new Date(2026, 11, 7, 12, 0);
+    respuesta = [{ fuente: 'milanuncios', ok: false, anuncios: [], error: 'Pardon Our Interruption', ms: 1, metodo: 'http' } as ResultadoFuente];
+    let st = e;
+    const tipos: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await revisarTodas(st, ctx, { fecha, esperar });
+      st = r.estado;
+      tipos.push(...r.avisos.filter((a) => /Milanuncios/.test(a.titulo)).map((a) => a.titulo));
+    }
+    expect(tipos).toEqual(['Milanuncios no responde']);
+    respuesta = [{ fuente: 'milanuncios', ok: true, anuncios: [], ms: 1, metodo: 'http' } as ResultadoFuente];
+    const r = await revisarTodas(st, ctx, { fecha, esperar });
+    expect(r.avisos.some((a) => /vuelve a funcionar/.test(a.titulo))).toBe(true);
+    expect(r.estado.salud!['milanuncios@app']!.fallosSeguidos).toBe(0);
+  });
+});
+
 describe('fusión y lectura', () => {
   it('conserva las ediciones del usuario y no resucita borradas', async () => {
     const { fusionarRevisiones, leerEstado } = await import('../src/guardadas');

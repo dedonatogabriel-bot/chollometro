@@ -81,6 +81,14 @@ export interface Marca {
   fuente?: FuenteId;
 }
 
+/** Salud de una fuente en un origen (`wallapop@servidor`, `milanuncios@app`…): cuántas revisiones seguidas ha fallado. */
+export interface SaludFuente {
+  t: number;
+  fallosSeguidos: number;
+  ultimoOk?: number;
+  ultimoError?: string;
+}
+
 export interface EstadoGuardadas {
   version: 1;
   busquedas: BusquedaGuardada[];
@@ -93,6 +101,8 @@ export interface EstadoGuardadas {
   marcas?: Record<string, Marca>;
   /** Anuncios ya abiertos (id → cuándo); se poda a 90 días. */
   vistos?: Record<string, number>;
+  /** Estado de cada fuente según las revisiones automáticas. */
+  salud?: Record<string, SaludFuente>;
 }
 
 export const AVISOS_POR_DEFECTO: AjustesAvisos = { activos: true, silencioDesde: '23:00', silencioHasta: '08:00', cadenciaMin: 60 };
@@ -139,6 +149,8 @@ export interface OpcionesRevision {
   marcas?: Record<string, Marca>;
   /** Pausa entre búsquedas, para ser respetuosos con las webs. */
   pausaMs?: number;
+  /** Quién revisa: 'app' (móvil/PC) o 'servidor' (Actions). Cada origen lleva su propia cuenta de fallos. */
+  origen?: string;
   esperar?: (ms: number) => Promise<void>;
 }
 
@@ -147,6 +159,8 @@ export interface ResultadoRevision {
   /** Nuevos que cumplen y hay que avisar (vacío en silencio). */
   nuevos: PendienteAviso[];
   fuentes: ResultadoFuente[];
+  /** Las fuentes realmente consultadas (sin las que este modo no puede usar). */
+  consultadas: ResultadoFuente[];
   analizados: number;
   /** Favoritos cuyo precio ha bajado desde que se guardaron (≥5 % y ≥2 €). */
   bajadas: Bajada[];
@@ -228,7 +242,7 @@ export async function revisarBusqueda(b: BusquedaGuardada, ctx: Contexto, op: Op
     pendientes: pend,
     historial,
   };
-  return { busqueda: resultado, nuevos: op.silencio ? [] : nuevos, fuentes, analizados: an.analizados.length, bajadas: op.silencio ? [] : bajadas };
+  return { busqueda: resultado, nuevos: op.silencio ? [] : nuevos, fuentes, consultadas, analizados: an.analizados.length, bajadas: op.silencio ? [] : bajadas };
 }
 
 export interface Aviso {
@@ -272,6 +286,36 @@ export function avisoBajadas(bajadas: Bajada[]): Aviso | undefined {
     url: b.url,
     total: bajadas.length,
   };
+}
+
+const URL_FUENTE: Record<string, string> = { milanuncios: 'https://www.milanuncios.com/', vinted: 'https://www.vinted.es/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/' };
+
+/**
+ * Actualiza la salud de cada fuente con lo que respondió en esta ronda y devuelve los avisos de cambio:
+ * uno al llegar a `umbral` fallos seguidos y otro cuando se recupera. Sin claves de eBay no cuenta como fallo.
+ */
+export function actualizarSalud(salud: Record<string, SaludFuente> = {}, rs: ResultadoRevision[], origen: string, ahora: number, umbral = 3): { salud: Record<string, SaludFuente>; avisos: Aviso[] } {
+  const por = new Map<string, ResultadoFuente[]>();
+  for (const r of rs) for (const f of r.consultadas) (por.get(f.fuente) ?? por.set(f.fuente, []).get(f.fuente)!).push(f);
+  const nueva = { ...salud };
+  const avisos: Aviso[] = [];
+  for (const [fuente, lista] of por) {
+    if (lista.every((f) => f.error?.includes('faltan las claves'))) continue;
+    const clave = `${fuente}@${origen}`;
+    const antes = nueva[clave];
+    const bien = lista.some((f) => f.ok);
+    const err = lista.find((f) => !f.ok)?.error;
+    const n = bien ? 0 : (antes?.fallosSeguidos ?? 0) + 1;
+    nueva[clave] = { t: ahora, fallosSeguidos: n, ultimoOk: bien ? ahora : antes?.ultimoOk, ultimoError: bien ? undefined : err };
+    const nombre = NOMBRE[fuente] ?? fuente;
+    if (!bien && n === umbral) {
+      const verificar = /verificaci|Pardon|captcha|403/i.test(err ?? '') && URL_FUENTE[fuente];
+      avisos.push({ titulo: `${nombre} no responde`, cuerpo: `Lleva ${umbral} revisiones seguidas fallando (${origen}). ${(err ?? '').slice(0, 100)}${verificar ? ' Ábrela en el navegador y resuelve la verificación.' : ''}`, tipo: 'fallo', url: verificar ? URL_FUENTE[fuente] : undefined, total: 0 });
+    } else if (bien && (antes?.fallosSeguidos ?? 0) >= umbral) {
+      avisos.push({ titulo: `${nombre} vuelve a funcionar`, cuerpo: `Había fallado ${antes!.fallosSeguidos} revisiones seguidas (${origen}).`, tipo: 'fallo', total: 0 });
+    }
+  }
+  return { salud: nueva, avisos };
 }
 
 /** Aviso de fallo cuando una búsqueda falla `umbral` veces seguidas (solo en el cruce, no cada hora). */
@@ -322,6 +366,9 @@ export async function revisarTodas(estado: EstadoGuardadas, ctx: Contexto, op: O
     if (bj) avisos.push(bj);
   }
   if (estado.avisos.activos) avisos.push(...avisosFallo(resultados));
+  const sa = actualizarSalud(estado.salud, resultados, op.origen ?? 'app', op.ahora ?? fecha.getTime());
+  nuevo.salud = sa.salud;
+  if (estado.avisos.activos) avisos.push(...sa.avisos);
   return { estado: nuevo, avisos, revisadas: resultados.length };
 }
 
@@ -331,6 +378,12 @@ export async function revisarTodas(estado: EstadoGuardadas, ctx: Contexto, op: O
  * que cambia la revisión; las búsquedas borradas durante la revisión no reaparecen.
  */
 function fusionMarcas(a: Record<string, Marca> = {}, b: Record<string, Marca> = {}): Record<string, Marca> | undefined {
+  const m = { ...a };
+  for (const [k, x] of Object.entries(b)) if (!m[k] || x.t > m[k]!.t) m[k] = x;
+  return Object.keys(m).length ? m : undefined;
+}
+
+export function fusionSalud(a: Record<string, SaludFuente> = {}, b: Record<string, SaludFuente> = {}): Record<string, SaludFuente> | undefined {
   const m = { ...a };
   for (const [k, x] of Object.entries(b)) if (!m[k] || x.t > m[k]!.t) m[k] = x;
   return Object.keys(m).length ? m : undefined;
@@ -347,6 +400,7 @@ export function fusionarRevisiones(actual: EstadoGuardadas, revisado: EstadoGuar
       return { ...b, avisados: { ...b.avisados, ...r.avisados }, ultimaRevision: r.ultimaRevision, ultimoError: r.ultimoError, fallosSeguidos: r.fallosSeguidos, pendientes: r.pendientes, historial: r.historial };
     }),
     marcas: fusionMarcas(actual.marcas, revisado.marcas),
+    salud: fusionSalud(actual.salud, revisado.salud),
   };
 }
 

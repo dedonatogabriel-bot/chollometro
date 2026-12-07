@@ -31,3 +31,8 @@ Cada fase termina con APK y extensión en Releases y la lista de lo pendiente.
 - `revisar.yml` (cada hora) y `latido.yml` (lunes): `respaldo/src/revisar.ts` y `latido.ts`. Leen/escriben `datos.json` con `sincronizarAlmacen` (misma fusión que las apps, sin repetir avisos) y avisan por **ntfy.sh** (gratis, sin tarjeta; el tema secreto es el secreto `NTFY_TOPIC`).
 - Secretos necesarios en el repo: `DATOS_TOKEN` (el mismo token fine-grained de chollometro-datos), `NTFY_TOPIC` (texto largo aleatorio). Desde servidor solo responden Wallapop, Vinted y eBay (con claves).
 - El latido vuelve a activar los workflows programados (GitHub los apaga tras 60 días sin actividad).
+
+## Fase 7 · Monitorización (v0.6.0)
+- Salud por fuente y origen (`salud` en el estado sincronizado): aviso al 3.º fallo seguido y al recuperarse; se ve en el panel de guardadas. Las búsquedas que fallan 3 veces seguidas también avisan.
+- Prueba real diaria: `diagnostico.yml` (cron 06:17 UTC); si falla, aviso por ntfy además del correo de GitHub.
+- Latido semanal (`latido.yml`) con el estado del respaldo. «Revisar ahora» y «Probar aviso» en Android y extensión.

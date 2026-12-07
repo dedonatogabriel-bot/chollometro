@@ -281,7 +281,7 @@ export function App() {
       {panel === 'guardadas' && (
         <>
           {aviso && <p className="mx-3 mb-2 rounded-xl border border-acento/30 bg-acento/10 p-2 text-sm md:mx-5">{aviso}</p>}
-          <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} revisando={revisando} onCerrar={() => setPanel('')} />
+          <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} onProbar={plat.probarAviso ? () => void plat.probarAviso!() : undefined} revisando={revisando} onCerrar={() => setPanel('')} />
         </>
       )}
       {panel === 'fuentes' && <EstadoFuentes resultados={rs} plat={plat} ctx={ctx!} onCerrar={() => setPanel('')} />}

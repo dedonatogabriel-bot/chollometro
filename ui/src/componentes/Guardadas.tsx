@@ -35,19 +35,22 @@ interface Props {
   borrar: (id: string) => Promise<void>;
   onBuscar: (b: BusquedaGuardada) => void;
   onRevisar?: () => void;
+  onProbar?: () => void;
   revisando: boolean;
   onCerrar: () => void;
 }
 
-export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar, onRevisar, revisando, onCerrar }: Props) {
+export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar, onRevisar, onProbar, revisando, onCerrar }: Props) {
   const av = estado.avisos;
   const silencio = enSilencio(av, new Date());
+  const salud = Object.entries(estado.salud ?? {}).sort((a, b) => a[0].localeCompare(b[0]));
   const favs = Object.entries(estado.marcas ?? {}).filter(([, m]) => m.e === 'fav').sort((a, b) => b[1].t - a[1].t);
   const setAv = (c: Partial<typeof av>) => void cambiar((e) => ({ ...e, avisos: { ...e.avisos, ...c }, avisosModificado: Date.now() }));
   return (
     <section className="mx-3 mb-2 max-h-[60vh] space-y-3 overflow-y-auto rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold">Búsquedas guardadas ({estado.busquedas.length})</h2>
+        {onProbar && <button className={entrada} onClick={onProbar}>Probar aviso</button>}
         {onRevisar && estado.busquedas.length > 0 && (
           <button className={`${entrada} flex items-center gap-1.5`} disabled={revisando} onClick={onRevisar}><Play size={14} /> {revisando ? 'Revisando…' : 'Revisar ahora'}</button>
         )}
@@ -90,6 +93,26 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
           </li>
         ))}
       </ul>
+
+      {salud.length > 0 && (
+        <div className="space-y-1 border-t border-borde pt-3">
+          <h3 className="font-semibold">Salud de las fuentes (revisiones automáticas)</h3>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {salud.map(([k, v]) => {
+              const [f, origen] = k.split('@');
+              const mal = v.fallosSeguidos > 0;
+              return (
+                <li key={k} className="flex items-center gap-2 rounded-lg bg-panel2 px-2 py-1 text-xs" title={v.ultimoError}>
+                  <span className={`size-2 rounded-full ${mal ? (v.fallosSeguidos >= 3 ? 'bg-malo' : 'bg-amber-400') : 'bg-chollo'}`} />
+                  <span className="font-semibold">{NOMBRE_FUENTE[f!] ?? f}</span>
+                  <span className="text-tenue">{origen === 'servidor' ? 'servidor' : 'este aparato'}</span>
+                  <span className="ml-auto text-tenue">{mal ? `${v.fallosSeguidos} fallos` : `OK ${hace(v.t)}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {favs.length > 0 && (
         <div className="space-y-2 border-t border-borde pt-3">

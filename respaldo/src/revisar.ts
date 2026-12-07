@@ -29,7 +29,7 @@ if (fallo(await sincronizarAlmacen(almacen, httpNode), 'Sincronizar (bajada)')) 
   const estado = leerEstado(kv.get(CLAVE_GUARDADAS));
   console.log(`${estado.busquedas.filter((b) => b.activa).length} búsquedas activas`);
   const claves = { ebayClientId: process.env.EBAY_CLIENT_ID || undefined, ebayClientSecret: process.env.EBAY_CLIENT_SECRET || undefined };
-  const r = await revisarTodas(estado, { http: httpNode, claves }, { plan: PLAN_SERVIDOR, entorno: 'servidor', metodos: ['http'], pausaMs: 2500 });
+  const r = await revisarTodas(estado, { http: httpNode, claves }, { plan: PLAN_SERVIDOR, entorno: 'servidor', metodos: ['http'], pausaMs: 2500, origen: 'servidor' });
   kv.set(CLAVE_GUARDADAS, JSON.stringify(fusionarRevisiones(leerEstado(kv.get(CLAVE_GUARDADAS)), r.estado)));
   console.log(`Revisadas ${r.revisadas}; avisos: ${r.avisos.length}`);
   // Primero se sube (marca lo avisado) y después se avisa: si falla la subida no se manda nada y se reintenta en la hora siguiente.

@@ -1,5 +1,5 @@
 import type { BusquedaGuardada, EstadoGuardadas, Marca } from './guardadas';
-import { CLAVE_GUARDADAS, estadoVacio, leerEstado } from './guardadas';
+import { CLAVE_GUARDADAS, estadoVacio, fusionSalud, leerEstado } from './guardadas';
 import type { HttpFn } from './tipos';
 
 /*
@@ -52,7 +52,7 @@ export function fusionarAparatos(a: EstadoGuardadas, b: EstadoGuardadas, ahora =
   for (const [k, t] of Object.entries(b.vistos ?? {})) vistos[k] = Math.max(t, vistos[k] ?? 0);
   for (const [k, t] of Object.entries(vistos)) if (ahora - t > 90 * DIA) delete vistos[k];
   const avisosNuevos = gt(b.avisosModificado, a.avisosModificado) ? b : a;
-  return { version: 1, busquedas, avisos: avisosNuevos.avisos, avisosModificado: Math.max(a.avisosModificado ?? 0, b.avisosModificado ?? 0) || undefined, borradas, marcas, vistos };
+  return { version: 1, busquedas, avisos: avisosNuevos.avisos, avisosModificado: Math.max(a.avisosModificado ?? 0, b.avisosModificado ?? 0) || undefined, borradas, marcas, vistos, salud: fusionSalud(a.salud, b.salud) };
 }
 
 /** UTF-8 ⇄ base64 sin depender de Node ni del navegador. */

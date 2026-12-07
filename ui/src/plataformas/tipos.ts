@@ -16,4 +16,6 @@ export interface Plataforma {
   prepararAvisos?(o: { activos: boolean; cadenciaMin: number }): Promise<{ permiso: boolean }>;
   /** Lanza ya una revisión (extensión). */
   revisarAhora?(): Promise<number>;
+  /** Muestra una notificación de prueba. */
+  probarAviso?(): Promise<void>;
 }

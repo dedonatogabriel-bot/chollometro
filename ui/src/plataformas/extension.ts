@@ -29,4 +29,5 @@ export const extension: Plataforma = {
   escribir: (k, v) => chrome.storage.local.set({ [k]: v }),
   revisarAhora: () => enviar<number>({ tipo: 'revisar-ahora' }),
   prepararAvisos: async () => ({ permiso: true }),
+  probarAviso: async () => { await enviar<number>({ tipo: 'probar-aviso' }); },
 };
