@@ -22,3 +22,7 @@ Cada fase termina con APK y extensión en Releases y la lista de lo pendiente.
 - `core/src/guardadas.ts`: modelo, `revisarBusqueda/revisarTodas`, avisos agrupados, silencio, fusión con ediciones concurrentes.
 - Extensión: `chrome.alarms` + `chrome.notifications` en el service worker. Android: `RevisionWorker` (WorkManager) carga `ui/dist/bg.js` en un WebView sin pantalla; red/almacén/avisos por el puente `Nativo`.
 - Almacén compartido UI↔fondo: `chrome.storage.local` (extensión) / SharedPreferences (Android) con claves `chollometro.guardadas.v1` y `chollometro.claves.v1`.
+
+## Fase 4 · Sincronización (v0.4.0)
+- `core/src/sync.ts`: archivo `datos.json` en el repo privado `<usuario>/chollometro-datos` vía API de contenidos de GitHub (sha como control de concurrencia, reintento ante 409/422). Fusión simétrica (`fusionarAparatos`): unión de búsquedas, gana `modificada` más reciente, borrados con marca (`borradas`), `avisados` se unen.
+- Token fine-grained (solo Contents sobre ese repo) pegado en Ajustes de cada aparato (clave `chollometro.sync.v1`, nunca en el repo ni en chat). Sincroniza al abrir, al volver a la app, 2 s tras cada cambio y antes/después de cada revisión en segundo plano.

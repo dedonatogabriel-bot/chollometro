@@ -1,6 +1,7 @@
-import { CLAVE_CLAVES, CLAVE_GUARDADAS, estadoVacio, leerEstado, nuevaBusqueda } from '@chollometro/core';
+import { CLAVE_CLAVES, CLAVE_GUARDADAS, CLAVE_SYNC, estadoVacio, leerAjustesSync, leerEstado, nuevaBusqueda, sincronizarAlmacen } from '@chollometro/core';
+import type { AjustesSync } from '@chollometro/core';
 import type { BusquedaGuardada, EstadoGuardadas } from '@chollometro/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Plataforma } from './plataformas/tipos';
 
 /**
@@ -10,6 +11,8 @@ import type { Plataforma } from './plataformas/tipos';
 export function useGuardadas(plat: Plataforma | undefined) {
   const [estado, setEstado] = useState<EstadoGuardadas>(estadoVacio);
   const [listo, setListo] = useState(false);
+  const sincRef = useRef<() => Promise<void>>(undefined);
+  const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const recargar = useCallback(async () => {
     if (!plat) return;
@@ -32,16 +35,48 @@ export function useGuardadas(plat: Plataforma | undefined) {
       const nuevo = f(leerEstado(await plat.leer(CLAVE_GUARDADAS)));
       await plat.escribir(CLAVE_GUARDADAS, JSON.stringify(nuevo));
       setEstado(nuevo);
+      clearTimeout(temporizador.current);
+      temporizador.current = setTimeout(() => void sincRef.current?.(), 2000);
       await plat.prepararAvisos?.({ activos: nuevo.avisos.activos && nuevo.busquedas.some((b) => b.activa), cadenciaMin: nuevo.avisos.cadenciaMin });
     },
     [plat],
   );
 
   const guardar = useCallback((p: Partial<BusquedaGuardada> & { consulta: string }) => cambiar((e) => ({ ...e, busquedas: [...e.busquedas, nuevaBusqueda(p)] })), [cambiar]);
-  const actualizar = useCallback((id: string, c: Partial<BusquedaGuardada>) => cambiar((e) => ({ ...e, busquedas: e.busquedas.map((b) => (b.id === id ? { ...b, ...c } : b)) })), [cambiar]);
-  const borrar = useCallback((id: string) => cambiar((e) => ({ ...e, busquedas: e.busquedas.filter((b) => b.id !== id) })), [cambiar]);
+  const actualizar = useCallback((id: string, c: Partial<BusquedaGuardada>) => cambiar((e) => ({ ...e, busquedas: e.busquedas.map((b) => (b.id === id ? { ...b, ...c, modificada: Date.now() } : b)) })), [cambiar]);
+  const borrar = useCallback((id: string) => cambiar((e) => ({ ...e, busquedas: e.busquedas.filter((b) => b.id !== id), borradas: { ...e.borradas, [id]: Date.now() } })), [cambiar]);
 
-  return { estado, listo, guardar, actualizar, borrar, cambiar, recargar };
+  // Sincronización con el repo privado: al abrir, al volver a la app y tras cada cambio.
+  const [sync, setSync] = useState<AjustesSync>({ token: '' });
+  const [sincronizando, setSincronizando] = useState(false);
+  const sincronizar = useCallback(async () => {
+    if (!plat) return;
+    setSincronizando(true);
+    try {
+      const r = await sincronizarAlmacen(plat, plat.http);
+      setSync(r);
+      await recargar();
+    } finally {
+      setSincronizando(false);
+    }
+  }, [plat, recargar]);
+  sincRef.current = sincronizar;
+  useEffect(() => {
+    if (!plat) return;
+    void plat.leer(CLAVE_SYNC).then((t) => setSync(leerAjustesSync(t)));
+    void sincronizar();
+    const al = () => document.visibilityState === 'visible' && void sincronizar();
+    document.addEventListener('visibilitychange', al);
+    return () => document.removeEventListener('visibilitychange', al);
+  }, [plat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const guardarToken = useCallback(async (token: string) => {
+    if (!plat) return;
+    await plat.escribir(CLAVE_SYNC, JSON.stringify({ token: token.trim() }));
+    setSync({ token: token.trim() });
+    if (token.trim()) await sincronizar();
+  }, [plat, sincronizar]);
+
+  return { estado, listo, guardar, actualizar, borrar, cambiar, recargar, sync, sincronizando, sincronizar, guardarToken };
 }
 
 /** Las claves de eBay viajan aparte para que las lea también la revisión en segundo plano. */

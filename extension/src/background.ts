@@ -6,7 +6,7 @@
  *  - Para webs con protección anti-bots, carga la página en una pestaña en segundo plano y extrae el HTML.
  */
 
-import { CLAVE_CLAVES, CLAVE_GUARDADAS, fusionarRevisiones, leerEstado, PLAN_EXTENSION, revisarTodas } from '@chollometro/core';
+import { CLAVE_CLAVES, CLAVE_GUARDADAS, fusionarRevisiones, leerEstado, PLAN_EXTENSION, revisarTodas, sincronizarAlmacen } from '@chollometro/core';
 import type { Aviso, Contexto } from '@chollometro/core';
 
 type Peticion = { url: string; method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number };
@@ -130,6 +130,11 @@ const ALARMA = 'revision';
 const ICONO = chrome.runtime.getURL('iconos/icono-128.png');
 const urlsAviso = new Map<string, string>();
 
+const almacen = {
+  leer: async (k: string) => ((await chrome.storage.local.get(k))[k] as string | undefined) ?? null,
+  escribir: (k: string, v: string) => chrome.storage.local.set({ [k]: v }),
+};
+
 async function leerAlmacen(clave: string): Promise<string | undefined> {
   return ((await chrome.storage.local.get(clave))[clave] as string | undefined);
 }
@@ -156,6 +161,7 @@ async function revisarAhora(): Promise<number> {
   if (revisando) return 0;
   revisando = true;
   try {
+    await sincronizarAlmacen(almacen, (p) => http(p)); // trae lo que cambió en otros aparatos
     const estado = leerEstado(await leerAlmacen(CLAVE_GUARDADAS));
     if (!estado.busquedas.some((b) => b.activa)) return 0;
     const claves = JSON.parse((await leerAlmacen(CLAVE_CLAVES)) ?? '{}') as Contexto['claves'];
@@ -164,6 +170,7 @@ async function revisarAhora(): Promise<number> {
     const fusion = fusionarRevisiones(leerEstado(await leerAlmacen(CLAVE_GUARDADAS)), r.estado);
     await chrome.storage.local.set({ [CLAVE_GUARDADAS]: JSON.stringify(fusion) });
     r.avisos.forEach(notificar);
+    await sincronizarAlmacen(almacen, (p) => http(p)); // sube avisados y cambios
     await actualizarInsignia(fusion.busquedas.reduce((n, b) => n + (b.pendientes?.length ?? 0), 0));
     return r.revisadas;
   } finally {

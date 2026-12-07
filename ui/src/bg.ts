@@ -3,7 +3,7 @@
  * Usa el mismo núcleo que la app, pero la red, el almacén y los avisos los hace el lado nativo (`Nativo`).
  * Se compila aparte como un solo archivo (vite.bg.config.ts → dist/bg.js).
  */
-import { CLAVE_CLAVES, CLAVE_GUARDADAS, fusionarRevisiones, leerEstado, PLAN_ANDROID, revisarTodas } from '@chollometro/core';
+import { CLAVE_CLAVES, CLAVE_GUARDADAS, fusionarRevisiones, leerEstado, PLAN_ANDROID, revisarTodas, sincronizarAlmacen } from '@chollometro/core';
 import type { Contexto, HttpFn } from '@chollometro/core';
 
 interface NativoJava {
@@ -35,12 +35,15 @@ const http: HttpFn = (peticion) =>
 
 void (async () => {
   try {
+    const almacen = { leer: (k: string) => Nativo.leer(k), escribir: (k: string, v: string) => Nativo.escribir(k, v) };
+    await sincronizarAlmacen(almacen, http);
     const estado = leerEstado(Nativo.leer(CLAVE_GUARDADAS));
     const claves = JSON.parse(Nativo.leer(CLAVE_CLAVES) || '{}') as Contexto['claves'];
     // Solo HTTP: en segundo plano no se abren WebViews ocultos ni se molesta con verificaciones.
     const r = await revisarTodas(estado, { http, claves }, { plan: PLAN_ANDROID, metodos: ['http'], entorno: 'dispositivo' });
     const fusion = fusionarRevisiones(leerEstado(Nativo.leer(CLAVE_GUARDADAS)), r.estado);
     Nativo.escribir(CLAVE_GUARDADAS, JSON.stringify(fusion));
+    await sincronizarAlmacen(almacen, http);
     for (const a of r.avisos) Nativo.notificar(JSON.stringify(a));
     Nativo.registrar(`revisadas ${r.revisadas}, avisos ${r.avisos.length}`);
   } catch (e) {

@@ -17,6 +17,8 @@ export interface BusquedaGuardada {
   fuentes?: FuenteId[];
   activa: boolean;
   creada: number;
+  /** Última edición de la configuración (para sincronizar entre aparatos: gana la más reciente). */
+  modificada?: number;
   ultimaRevision?: number;
   /** Resultado de la última revisión: para la pantalla de estado y los avisos de fallo. */
   ultimoError?: string;
@@ -52,6 +54,10 @@ export interface EstadoGuardadas {
   version: 1;
   busquedas: BusquedaGuardada[];
   avisos: AjustesAvisos;
+  /** Cuándo se editaron los ajustes de avisos (sincronización). */
+  avisosModificado?: number;
+  /** Búsquedas borradas (id → cuándo), para que el borrado llegue a los demás aparatos. */
+  borradas?: Record<string, number>;
 }
 
 export const AVISOS_POR_DEFECTO: AjustesAvisos = { activos: true, silencioDesde: '23:00', silencioHasta: '08:00', cadenciaMin: 60 };
@@ -67,6 +73,7 @@ export function nuevaBusqueda(p: Partial<BusquedaGuardada> & { consulta: string 
     perfil: 'tecnologia',
     activa: true,
     creada: ahora,
+    modificada: ahora,
     avisados: {},
     ...p,
   };

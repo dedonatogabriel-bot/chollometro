@@ -16,7 +16,7 @@ export type Metodo = 'http' | 'navegador';
 
 export interface PeticionHttp {
   url: string;
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   headers?: Record<string, string>;
   body?: string;
   /** Milisegundos antes de abortar. */

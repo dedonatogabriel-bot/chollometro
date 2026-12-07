@@ -9,7 +9,7 @@ import { guardarClaves, useGuardadas } from './guardadas';
 import { Ficha } from './componentes/Ficha';
 import { Mercado } from './componentes/Mercado';
 import { Tarjeta } from './componentes/Tarjeta';
-import { COLOR_FUENTE, euros, NOMBRE_FUENTE } from './formato';
+import { COLOR_FUENTE, euros, hace, NOMBRE_FUENTE } from './formato';
 import { resultadosDemo } from './demo';
 import { detectarPlataforma } from './plataformas/detectar';
 import type { Plataforma } from './plataformas/tipos';
@@ -288,6 +288,13 @@ export function App() {
           <input className={`${entrada} w-full`} placeholder="Client ID (producción)" value={aj.ebayClientId} onChange={(e) => setAj({ ebayClientId: e.target.value.trim() })} autoComplete="off" spellCheck={false} />
           <input className={`${entrada} w-full`} type="password" placeholder="Client Secret (producción)" value={aj.ebayClientSecret} onChange={(e) => setAj({ ebayClientSecret: e.target.value.trim() })} autoComplete="off" />
           <button className={entrada} onClick={() => vaciarCache()}>Vaciar caché de búsquedas</button>
+          <h2 className="pt-2 font-semibold">Sincronización entre aparatos</h2>
+          <p className="text-tenue">Token de GitHub (Contents: lectura y escritura solo sobre <code>chollometro-datos</code>). Se guarda solo en este dispositivo; pégalo en cada aparato.</p>
+          <div className="flex gap-2">
+            <input className={`${entrada} min-w-0 flex-1`} type="password" placeholder="github_pat_…" defaultValue={gd.sync.token} onBlur={(e) => { if (e.target.value.trim() !== gd.sync.token) void gd.guardarToken(e.target.value); }} autoComplete="off" spellCheck={false} />
+            <button className={entrada} disabled={!gd.sync.token || gd.sincronizando} onClick={() => void gd.sincronizar()}>{gd.sincronizando ? 'Sincronizando…' : 'Sincronizar'}</button>
+          </div>
+          {gd.sync.token && (gd.sync.error ? <p className="text-malo">{gd.sync.error}</p> : gd.sync.ultimaSync ? <p className="text-bueno">Sincronizado {hace(gd.sync.ultimaSync)}</p> : null)}
         </section>
       )}
 

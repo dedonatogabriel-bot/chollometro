@@ -21,7 +21,7 @@ interface Props {
 export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar, onRevisar, revisando, onCerrar }: Props) {
   const av = estado.avisos;
   const silencio = enSilencio(av, new Date());
-  const setAv = (c: Partial<typeof av>) => void cambiar((e) => ({ ...e, avisos: { ...e.avisos, ...c } }));
+  const setAv = (c: Partial<typeof av>) => void cambiar((e) => ({ ...e, avisos: { ...e.avisos, ...c }, avisosModificado: Date.now() }));
   return (
     <section className="mx-3 mb-2 max-h-[60vh] space-y-3 overflow-y-auto rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
       <div className="flex items-center gap-2">
