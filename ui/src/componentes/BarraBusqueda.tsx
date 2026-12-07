@@ -56,7 +56,7 @@ function EstadoBarra({ resultados, fuentes, total, onClick }: Pick<Props, 'resul
 export function BarraBusqueda(p: Props) {
   const cortes: [Corte, string][] = [['todos', `Todos ${p.cuentas.todos}`], ['buenos', `Buenos ${p.cuentas.buenos}`], ['chollos', `Chollos ${p.cuentas.chollos}`], ['favoritos', `Favoritos ${p.cuentas.favoritos}`]];
   const campo = (
-    <label className={`flex h-12 min-w-0 items-center gap-2.5 rounded-xl border-2 border-texto bg-panel px-3.5 text-tenue ${p.escritorio ? 'w-[520px] max-w-full flex-none' : 'flex-1'}`}>
+    <label className={`flex h-12 min-w-0 items-center gap-2.5 rounded-xl border-2 border-texto bg-panel px-3.5 text-tenue ${p.escritorio ? 'max-w-[520px] flex-1 basis-40' : 'flex-1'}`}>
       <Search size={20} strokeWidth={1.8} className="flex-none" />
       <input
         data-buscador
@@ -77,12 +77,12 @@ export function BarraBusqueda(p: Props) {
         {campo}
         {p.escritorio ? (
           <>
-            <button type="submit" className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-tinta bg-tinta px-4 text-[14px] font-[650] text-sobretinta">Buscar</button>
+            <button type="submit" className="inline-flex h-12 flex-none items-center gap-2 rounded-[10px] border border-tinta bg-tinta px-4 text-[14px] font-[650] text-sobretinta">Buscar</button>
             {p.puedeGuardar && (
-              <button type="button" onClick={p.onGuardar} className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-borde bg-panel px-4 text-[14px] font-[650]"><Bell size={18} strokeWidth={1.8} /> Guardar búsqueda</button>
+              <button type="button" onClick={p.onGuardar} className="inline-flex h-12 flex-none items-center gap-2 whitespace-nowrap rounded-[10px] border border-borde bg-panel px-4 text-[14px] font-[650]"><Bell size={18} strokeWidth={1.8} /> Guardar búsqueda</button>
             )}
-            <div className="flex-1" />
-            <EstadoBarra resultados={p.resultados} fuentes={p.fuentes} total={p.total} onClick={p.onAbrirFuentes} />
+            <div className="hidden flex-1 lg:block" />
+            <div className="hidden flex-none lg:block"><EstadoBarra resultados={p.resultados} fuentes={p.fuentes} total={p.total} onClick={p.onAbrirFuentes} /></div>
           </>
         ) : (
           <>
