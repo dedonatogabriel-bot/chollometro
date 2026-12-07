@@ -116,7 +116,10 @@ describe('contrato: Todocolección', () => {
 describe('contrato: Back Market', () => {
   it('lee precio reacondicionado y nuevo de referencia', () => {
     const a = parseBackmarket(fx('backmarket.html'));
-    expect(a.map((x) => x.titulo)).toEqual(['iPhone 13', 'iPhone 13 mini']);
+    expect(a.map((x) => x.titulo)).toEqual(['iPhone 13 128 GB', 'iPhone 13', 'iPhone 13 mini']);
+    expect(a[0]).toMatchObject({ precio: 1286, idFuente: 'iphone-13-128-gb-verde-libre/0d36dce6' });
+    expect(a[0]!.estadoTexto).toContain('739');
+    a.shift();
     expect(a[0]).toMatchObject({ precio: 287, referencia: 'reacondicionado', url: 'https://www.backmarket.es/es-es/p/iphone-13' });
     expect(a[0]!.estadoTexto).toContain('739');
   });

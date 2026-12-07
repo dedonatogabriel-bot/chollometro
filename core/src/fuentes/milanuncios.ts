@@ -1,6 +1,6 @@
 import type { Anuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
-import { conHttps, ejecutar, estadoDesdeTexto, fecha, filtrarPrecio, leer, num, obtenerHtml, str } from './comun';
+import { conHttps, ejecutar, estadoDesdeTexto, fecha, filtrarPrecio, leer, num, obtenerHtml, str, pistaHtml } from './comun';
 
 /*
  * Milanuncios (diciembre 2026): la página /anuncios/?s=… lleva todos los anuncios en
@@ -26,7 +26,7 @@ export function propsMilanuncios(html: string): Record<string, unknown> {
   const m = html.match(/__INITIAL_PROPS__\s*=\s*JSON\.parse\(("(?:[^"\\]|\\.)*")\)/);
   if (!m) {
     if (/captcha|access denied|geo\.captcha/i.test(html) && html.length < 50000) throw new Error('Milanuncios: bloqueado (captcha)');
-    throw new Error('Milanuncios: no encuentro __INITIAL_PROPS__ (¿ha cambiado el formato?)');
+    throw new Error('Milanuncios: no encuentro __INITIAL_PROPS__ (¿ha cambiado el formato?) ' + pistaHtml(html));
   }
   return JSON.parse(JSON.parse(m[1]!) as string) as Record<string, unknown>;
 }

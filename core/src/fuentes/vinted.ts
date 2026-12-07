@@ -1,7 +1,7 @@
 import type { Anuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
 import { extraerJsonTras } from '../util/texto';
-import { conHttps, ejecutar, obtenerHtml, estadoDesdeTexto, filtrarPrecio, leer, num, str } from './comun';
+import { conHttps, ejecutar, obtenerHtml, estadoDesdeTexto, filtrarPrecio, leer, num, str, pistaHtml } from './comun';
 
 /*
  * Vinted (diciembre 2026): /api/v2/catalog/items ya no existe (404). La página /catalog?search_text=…
@@ -54,7 +54,7 @@ export function parseVinted(html: string): { anuncios: Anuncio[]; total?: number
   const r = extraerJsonTras(flight, marcador);
   if (!r || !Array.isArray(r.valor)) {
     if (/datadome|captcha-delivery/i.test(html) && html.length < 20000) throw new Error('Vinted: bloqueado por DataDome (captcha)');
-    throw new Error('Vinted: no encuentro los anuncios en la página (¿ha cambiado el formato?)');
+    throw new Error('Vinted: no encuentro los anuncios en la página (¿ha cambiado el formato?) ' + pistaHtml(html));
   }
   const anuncios = (r.valor as Record<string, unknown>[])
     .map((e) => (e.productItem ?? e) as Record<string, unknown>)

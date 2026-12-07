@@ -98,3 +98,9 @@ export async function obtenerHtml(
   exigirOk(r, nombre);
   return { html: r.body, status: r.status };
 }
+
+/** Pista corta para los errores de parseo: título de la página y tamaño, para saber si es un bloqueo o un cambio. */
+export function pistaHtml(html: string): string {
+  const t = html.match(/<title[^>]*>([^<]{0,80})/i)?.[1]?.trim();
+  return `[${t ? `«${t}», ` : ''}${Math.round(html.length / 1024)} kB]`;
+}

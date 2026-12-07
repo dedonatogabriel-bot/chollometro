@@ -1,7 +1,7 @@
 import type { Anuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
 import { decodificarHtml, parsePrecio, textoPlano } from '../util/texto';
-import { ejecutar, filtrarPrecio, obtenerHtml } from './comun';
+import { ejecutar, filtrarPrecio, obtenerHtml, pistaHtml } from './comun';
 
 /*
  * Todocolección (diciembre 2026): /buscador?bu=… se renderiza en servidor. Cada lote es un
@@ -16,7 +16,7 @@ export function urlBusquedaTodocoleccion(consulta: string, _f: Filtros = {}): st
 export function parseTodocoleccion(html: string): Anuncio[] {
   const bloques = html.split(/<div class="card-lote\b/).slice(1);
   if (!bloques.length && !/no hemos encontrado|0 resultados|sin resultados/i.test(html)) {
-    throw new Error('Todocolección: no encuentro lotes en la página (¿bloqueo o cambio de formato?)');
+    throw new Error('Todocolección: no encuentro lotes en la página (¿bloqueo o cambio de formato?) ' + pistaHtml(html));
   }
   const out: Anuncio[] = [];
   for (const b of bloques) {
