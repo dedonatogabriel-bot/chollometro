@@ -15,7 +15,7 @@ const an = (titulo: string, precio: number, o: Partial<Anuncio> = {}): Anuncio =
   return { id: `wallapop:${n}`, fuente: 'wallapop', idFuente: String(n), titulo, precio, estado: 'bueno', fotos: ['a', 'b'], url: 'https://x/' + n, aceptaEnvio: true, publicado: AHORA - 86_400_000, ...o };
 };
 const mercado = () => [280, 285, 290, 295, 300, 300, 305, 310, 315, 320, 325, 330, 335, 340].map((p) => an('iPhone 13 128GB azul', p, { descripcion: 'Funciona perfectamente' }));
-const ok = (anuncios: Anuncio[]): ResultadoFuente[] => [{ fuente: 'wallapop', ok: true, anuncios, ms: 5 } as ResultadoFuente];
+const ok = (anuncios: Anuncio[]): ResultadoFuente[] => [{ fuente: 'wallapop', ok: true, anuncios, ms: 5, metodo: 'http' } as ResultadoFuente];
 const ctx = { http: async () => ({ status: 200, texto: '' }) } as never;
 
 beforeEach(() => { n = 0; });
@@ -51,7 +51,7 @@ describe('revisión', () => {
   });
   it('cuenta fallos seguidos y avisa justo al tercero', async () => {
     let b = nuevaBusqueda({ consulta: 'x' }, AHORA);
-    respuesta = [{ fuente: 'wallapop', ok: false, anuncios: [], error: 'caída', ms: 1 } as ResultadoFuente];
+    respuesta = [{ fuente: 'wallapop', ok: false, anuncios: [], error: 'caída', ms: 1, metodo: 'http' } as ResultadoFuente];
     for (let i = 0; i < 3; i++) {
       const r = await revisarBusqueda(b, ctx, { ahora: AHORA });
       b = r.busqueda;
