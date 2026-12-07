@@ -1,0 +1,26 @@
+name: Revisar búsquedas guardadas (respaldo)
+# Cada hora revisa tus búsquedas desde los servidores de GitHub, por si el móvil y el PC están apagados.
+# Necesita el secreto DATOS_TOKEN (el token de chollometro-datos). Sin él no hace nada.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+
+concurrency: { group: revisar, cancel-in-progress: false }
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { TZ: Europe/Madrid }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run revisar -w respaldo
+        env:
+          DATOS_TOKEN: ${{ secrets.DATOS_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}

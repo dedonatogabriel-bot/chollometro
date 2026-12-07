@@ -1,0 +1,30 @@
+name: Latido semanal
+# Una vez por semana: avisa de que el respaldo sigue vivo y de qué fuentes responden.
+# También vuelve a activar el workflow horario: GitHub desactiva los programados tras 60 días sin actividad en el repo.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 8 * * 1'
+
+permissions: { actions: write, contents: read }
+
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { TZ: Europe/Madrid }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Mantener activos los workflows programados
+        run: |
+          for w in revisar.yml diagnostico.yml latido.yml; do gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$w/enable" || true; done
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: npm run latido -w respaldo
+        env:
+          DATOS_TOKEN: ${{ secrets.DATOS_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}

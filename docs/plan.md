@@ -26,3 +26,8 @@ Cada fase termina con APK y extensión en Releases y la lista de lo pendiente.
 ## Fase 4 · Sincronización (v0.4.0)
 - `core/src/sync.ts`: archivo `datos.json` en el repo privado `<usuario>/chollometro-datos` vía API de contenidos de GitHub (sha como control de concurrencia, reintento ante 409/422). Fusión simétrica (`fusionarAparatos`): unión de búsquedas, gana `modificada` más reciente, borrados con marca (`borradas`), `avisados` se unen.
 - Token fine-grained (solo Contents sobre ese repo) pegado en Ajustes de cada aparato (clave `chollometro.sync.v1`, nunca en el repo ni en chat). Sincroniza al abrir, al volver a la app, 2 s tras cada cambio y antes/después de cada revisión en segundo plano.
+
+## Fase 5 · Respaldo en Actions + push (v0.5.0)
+- `revisar.yml` (cada hora) y `latido.yml` (lunes): `respaldo/src/revisar.ts` y `latido.ts`. Leen/escriben `datos.json` con `sincronizarAlmacen` (misma fusión que las apps, sin repetir avisos) y avisan por **ntfy.sh** (gratis, sin tarjeta; el tema secreto es el secreto `NTFY_TOPIC`).
+- Secretos necesarios en el repo: `DATOS_TOKEN` (el mismo token fine-grained de chollometro-datos), `NTFY_TOPIC` (texto largo aleatorio). Desde servidor solo responden Wallapop, Vinted y eBay (con claves).
+- El latido vuelve a activar los workflows programados (GitHub los apaga tras 60 días sin actividad).
