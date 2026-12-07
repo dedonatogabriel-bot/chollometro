@@ -15,7 +15,7 @@ import { detectarPlataforma } from './plataformas/detectar';
 import type { Plataforma } from './plataformas/tipos';
 
 type Orden = 'nota' | 'precio' | 'recientes';
-type Corte = 'todos' | 'buenos' | 'chollos';
+type Corte = 'todos' | 'buenos' | 'chollos' | 'favoritos';
 const REPO = 'dedonatogabriel-bot/chollometro';
 /** Si una web pide verificación («¿eres humano?»), abrirla en el navegador la resuelve y se guardan las cookies. */
 const SITIO: Partial<Record<string, string>> = { milanuncios: 'https://www.milanuncios.com/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/', vinted: 'https://www.vinted.es/' };
@@ -140,6 +140,7 @@ export function App() {
     [consulta, ctx, plat, min, max, aj.fuentes, setAj],
   );
 
+  const [verDescartados, setVerDescartados] = useState(false);
   const [lanzar, setLanzar] = useState(0);
   useEffect(() => { if (lanzar) void buscar(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lanzar]);
@@ -162,6 +163,8 @@ export function App() {
 
   const lista = useMemo(() => {
     let l = analisis.analizados;
+    if (!verDescartados) l = l.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e !== 'descartado');
+    if (corte === 'favoritos') l = l.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
     if (corte === 'chollos') l = l.filter((a) => a.etiqueta === 'chollo');
     if (corte === 'buenos') l = l.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio');
@@ -169,7 +172,7 @@ export function App() {
     if (orden === 'precio') o.sort((a, b) => a.coste - b.coste);
     else if (orden === 'recientes') o.sort((a, b) => (b.anuncio.publicado ?? 0) - (a.anuncio.publicado ?? 0));
     return o;
-  }, [analisis, ocultarRiesgo, corte, orden]);
+  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, gd.estado.marcas]);
 
   const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
   // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
@@ -189,6 +192,7 @@ export function App() {
   const sel = selBase && det && typeof det === 'object'
     ? { ...selBase, anuncio: { ...selBase.anuncio, fotos: det.fotos?.length ? det.fotos : selBase.anuncio.fotos, descripcion: det.descripcion ?? selBase.anuncio.descripcion } }
     : selBase;
+  const descartadosAqui = analisis.analizados.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e === 'descartado').length;
   const cuentas = useMemo(() => {
     const c: Record<Etiqueta, number> = { chollo: 0, buen_precio: 0, normal: 0, caro: 0 };
     for (const a of analisis.analizados) c[a.etiqueta]++;
@@ -309,15 +313,16 @@ export function App() {
           )}
           {analisis.analizados.length > 0 && (
             <div className="mb-2 flex items-center gap-1.5 text-xs">
-              {([['todos', `Todos ${analisis.analizados.length}`], ['buenos', `Buenos ${cuentas.chollo + cuentas.buen_precio}`], ['chollos', `Chollos ${cuentas.chollo}`]] as const).map(([k, t]) => (
+              {([['todos', `Todos ${analisis.analizados.length}`], ['buenos', `Buenos ${cuentas.chollo + cuentas.buen_precio}`], ['chollos', `Chollos ${cuentas.chollo}`], ['favoritos', '♥ Favoritos']] as const).map(([k, t]) => (
                 <button key={k} onClick={() => setCorte(k)} className={`rounded-full px-3 py-1 font-semibold transition ${corte === k ? 'bg-acento text-black' : 'bg-panel text-tenue hover:text-texto'}`}>{t}</button>
               ))}
               <span className="ml-auto text-tenue">{lista.length} mostrados</span>
+              {descartadosAqui > 0 && <button className="text-tenue underline" onClick={() => setVerDescartados(!verDescartados)}>{verDescartados ? 'Ocultar' : `+${descartadosAqui} descartados`}</button>}
             </div>
           )}
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <div key={i} className="esqueleto h-28 rounded-2xl" />)}
-            {lista.map((a, i) => <Tarjeta key={a.anuncio.id} a={a} indice={i} activa={sel?.anuncio.id === a.anuncio.id} onClick={() => setSelId(a.anuncio.id)} />)}
+            {lista.map((a, i) => <Tarjeta key={a.anuncio.id} a={a} indice={i} activa={sel?.anuncio.id === a.anuncio.id} marca={gd.estado.marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => void gd.marcar(a, e)} onClick={() => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />)}
             {!buscando && total != null && lista.length === 0 && (
               <div className="rounded-2xl border border-borde bg-panel p-6 text-center text-tenue">
                 <p className="font-semibold text-texto">Sin resultados</p>

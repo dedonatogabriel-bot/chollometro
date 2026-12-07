@@ -140,3 +140,20 @@ describe('negociación', () => {
     expect(sugerirOferta(chollo, r.nube).negociable).toBe(false);
   });
 });
+
+
+describe('duplicados', () => {
+  it('quita el anuncio republicado del mismo vendedor, no el de otro vendedor', () => {
+    const base = mercado();
+    const v = { id: 'u1', profesional: false };
+    const a1 = an('iPhone 13 128GB azul', 300, { vendedor: v, publicado: AHORA - 5 * 86_400_000 });
+    const a2 = an('iPhone 13 128GB azul', 305, { vendedor: v, publicado: AHORA - 1 * 86_400_000 });
+    const otro = an('iPhone 13 128GB azul', 300, { vendedor: { id: 'u2', profesional: false } });
+    const r = analizar([...base, a1, a2, otro], 'iphone 13 128gb', { ahora: AHORA });
+    const ids = r.analizados.map((x) => x.anuncio.id);
+    expect(ids).toContain(a2.id);
+    expect(ids).not.toContain(a1.id);
+    expect(ids).toContain(otro.id);
+    expect(r.descartados.some((d) => d.anuncio.id === a1.id && /Duplicado/.test(d.motivo))).toBe(true);
+  });
+});

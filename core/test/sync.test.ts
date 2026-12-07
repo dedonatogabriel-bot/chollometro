@@ -44,6 +44,17 @@ describe('fusión entre aparatos', () => {
   });
 });
 
+describe('marcas y vistos', () => {
+  it('gana la marca más reciente y los vistos se unen', () => {
+    const a = { ...estadoVacio(), marcas: { 'w:1': { e: 'fav' as const, t: T } }, vistos: { 'w:1': T, 'w:2': T } };
+    const b = { ...estadoVacio(), marcas: { 'w:1': { e: 'ninguna' as const, t: T + 5 }, 'w:3': { e: 'descartado' as const, t: T } }, vistos: { 'w:3': T } };
+    const f = fusionarAparatos(a, b, T + 10);
+    expect(f.marcas!['w:1']!.e).toBe('ninguna');
+    expect(f.marcas!['w:3']!.e).toBe('descartado');
+    expect(Object.keys(f.vistos!).sort()).toEqual(['w:1', 'w:2', 'w:3']);
+  });
+});
+
 describe('sincronizar', () => {
   it('crea datos.json si no existe y lo recupera en otro aparato', async () => {
     const gh = githubFalso();

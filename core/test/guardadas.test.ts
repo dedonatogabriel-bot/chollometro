@@ -72,6 +72,24 @@ describe('revisión', () => {
   });
 });
 
+describe('bajadas e historial', () => {
+  it('avisa una vez cuando baja un favorito y guarda una muestra por día', async () => {
+    const e = estadoVacio();
+    e.busquedas.push(nuevaBusqueda({ consulta: 'iphone', avisarChollos: false }, AHORA));
+    const x = an('iPhone 13 128GB azul', 250, { descripcion: 'ok' });
+    respuesta = ok([...mercado(), x]);
+    e.marcas = { [x.id]: { e: 'fav', t: 1, precio: 300 } };
+    const esperar = async () => {};
+    const r1 = await revisarTodas(e, ctx, { fecha: new Date(2026, 11, 7, 12, 0), esperar });
+    expect(r1.avisos.map((a) => a.tipo)).toEqual(['bajada']);
+    expect(r1.estado.marcas![x.id]!.precio).toBe(250);
+    expect(r1.estado.busquedas[0]!.historial).toHaveLength(1);
+    const r2 = await revisarTodas(r1.estado, ctx, { fecha: new Date(2026, 11, 7, 13, 0), esperar });
+    expect(r2.avisos).toHaveLength(0);
+    expect(r2.estado.busquedas[0]!.historial).toHaveLength(1); // misma fecha: se sustituye
+  });
+});
+
 describe('fusión y lectura', () => {
   it('conserva las ediciones del usuario y no resucita borradas', async () => {
     const { fusionarRevisiones, leerEstado } = await import('../src/guardadas');

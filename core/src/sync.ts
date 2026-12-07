@@ -1,4 +1,4 @@
-import type { BusquedaGuardada, EstadoGuardadas } from './guardadas';
+import type { BusquedaGuardada, EstadoGuardadas, Marca } from './guardadas';
 import { CLAVE_GUARDADAS, estadoVacio, leerEstado } from './guardadas';
 import type { HttpFn } from './tipos';
 
@@ -27,7 +27,9 @@ function fusionarBusqueda(a: BusquedaGuardada, b: BusquedaGuardada): BusquedaGua
   const rev = gt(vieja.ultimaRevision, nueva.ultimaRevision) ? vieja : nueva;
   const avisados: Record<string, number> = { ...vieja.avisados };
   for (const [k, t] of Object.entries(nueva.avisados)) avisados[k] = Math.max(t, avisados[k] ?? 0);
-  return { ...nueva, avisados, ultimaRevision: rev.ultimaRevision, ultimoError: rev.ultimoError, fallosSeguidos: rev.fallosSeguidos, pendientes: rev.pendientes };
+  const hist = new Map<number, NonNullable<BusquedaGuardada['historial']>[number]>();
+  for (const h of [...(vieja.historial ?? []), ...(nueva.historial ?? [])]) hist.set(h.t, h);
+  return { ...nueva, historial: [...hist.values()].sort((x, y) => x.t - y.t), avisados, ultimaRevision: rev.ultimaRevision, ultimoError: rev.ultimoError, fallosSeguidos: rev.fallosSeguidos, pendientes: rev.pendientes };
 }
 
 /** Fusión simétrica de dos estados: unión de búsquedas, gana la edición más reciente, los borrados se respetan. */
@@ -43,8 +45,14 @@ export function fusionarAparatos(a: EstadoGuardadas, b: EstadoGuardadas, ahora =
   const busquedas = [...mapa.values()]
     .filter((x) => !(borradas[x.id] != null && borradas[x.id]! >= (x.modificada ?? x.creada)))
     .sort((x, y) => x.creada - y.creada);
+  const marcas: Record<string, Marca> = { ...(a.marcas ?? {}) };
+  for (const [k, m] of Object.entries(b.marcas ?? {})) if (!marcas[k] || m.t > marcas[k]!.t) marcas[k] = m;
+  for (const [k, m] of Object.entries(marcas)) if (m.e === 'ninguna' && ahora - m.t > 90 * DIA) delete marcas[k];
+  const vistos: Record<string, number> = { ...(a.vistos ?? {}) };
+  for (const [k, t] of Object.entries(b.vistos ?? {})) vistos[k] = Math.max(t, vistos[k] ?? 0);
+  for (const [k, t] of Object.entries(vistos)) if (ahora - t > 90 * DIA) delete vistos[k];
   const avisosNuevos = gt(b.avisosModificado, a.avisosModificado) ? b : a;
-  return { version: 1, busquedas, avisos: avisosNuevos.avisos, avisosModificado: Math.max(a.avisosModificado ?? 0, b.avisosModificado ?? 0) || undefined, borradas };
+  return { version: 1, busquedas, avisos: avisosNuevos.avisos, avisosModificado: Math.max(a.avisosModificado ?? 0, b.avisosModificado ?? 0) || undefined, borradas, marcas, vistos };
 }
 
 /** UTF-8 ⇄ base64 sin depender de Node ni del navegador. */

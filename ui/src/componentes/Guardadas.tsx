@@ -4,6 +4,27 @@ import { Bell, BellOff, Moon, Play, Trash2, X } from 'lucide-react';
 import { euros, hace, NOMBRE_FUENTE } from '../formato';
 import type { Plataforma } from '../plataformas/tipos';
 
+/** Evolución del mercado de una búsqueda: precio mínimo (naranja) y mediana (gris) por día. */
+function Evolucion({ h }: { h: NonNullable<BusquedaGuardada['historial']> }) {
+  if (h.length < 2) return <p className="text-[11px] text-tenue">Evolución del precio: se dibuja cuando haya 2 días de datos.</p>;
+  const W = 260, H = 44, P = 3;
+  const ys = h.flatMap((x) => [x.min, x.p50]);
+  const lo = Math.min(...ys), hi = Math.max(...ys), dy = hi - lo || 1;
+  const x = (i: number) => P + (i * (W - 2 * P)) / (h.length - 1);
+  const y = (v: number) => H - P - ((v - lo) / dy) * (H - 2 * P);
+  const linea = (k: 'min' | 'p50') => h.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
+  const ult = h[h.length - 1]!, pri = h[0]!;
+  return (
+    <div className="flex items-center gap-2 text-[11px] text-tenue">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-11 min-w-0 flex-1" role="img" aria-label="Evolución del precio">
+        <path d={linea('p50')} fill="none" stroke="#8b93a7" strokeWidth="1.5" />
+        <path d={linea('min')} fill="none" stroke="#ff7a1a" strokeWidth="2" />
+      </svg>
+      <span className="shrink-0">Mín. {euros(ult.min)} ({ult.min <= pri.min ? '↓' : '↑'} desde {euros(pri.min)})<br />Mediana {euros(ult.p50)}</span>
+    </div>
+  );
+}
+
 const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-acento/60';
 
 interface Props {
@@ -21,6 +42,7 @@ interface Props {
 export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar, onRevisar, revisando, onCerrar }: Props) {
   const av = estado.avisos;
   const silencio = enSilencio(av, new Date());
+  const favs = Object.entries(estado.marcas ?? {}).filter(([, m]) => m.e === 'fav').sort((a, b) => b[1].t - a[1].t);
   const setAv = (c: Partial<typeof av>) => void cambiar((e) => ({ ...e, avisos: { ...e.avisos, ...c }, avisosModificado: Date.now() }));
   return (
     <section className="mx-3 mb-2 max-h-[60vh] space-y-3 overflow-y-auto rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
@@ -50,6 +72,7 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
               <label className="flex items-center gap-1"><input type="checkbox" checked={b.avisarChollos} onChange={(e) => void actualizar(b.id, { avisarChollos: e.target.checked })} /> y cualquier chollo</label>
               <span className="ml-auto">{b.ultimaRevision ? `revisada ${hace(b.ultimaRevision)}` : 'sin revisar aún'}</span>
             </div>
+            {b.historial && <Evolucion h={b.historial} />}
             {b.ultimoError && <p className="rounded-lg bg-malo/10 p-1.5 text-xs text-malo">{(b.fallosSeguidos ?? 0) > 1 ? `Falla desde hace ${b.fallosSeguidos} revisiones: ` : ''}{b.ultimoError}</p>}
             {(b.pendientes?.length ?? 0) > 0 && (
               <ul className="space-y-1">
@@ -67,6 +90,24 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
           </li>
         ))}
       </ul>
+
+      {favs.length > 0 && (
+        <div className="space-y-2 border-t border-borde pt-3">
+          <h3 className="font-semibold">♥ Favoritos ({favs.length})</h3>
+          <ul className="space-y-1">
+            {favs.map(([id, m]) => (
+              <li key={id} className="flex items-center gap-2 rounded-lg bg-panel2 p-1.5">
+                <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => m.url && plat.abrir(m.url)}>
+                  {m.foto && <img src={m.foto} alt="" className="size-9 rounded object-cover" loading="lazy" referrerPolicy="no-referrer" />}
+                  <span className="min-w-0 flex-1 truncate">{m.titulo}</span>
+                  {m.precio != null && <span className="shrink-0 font-bold">{euros(m.precio)}</span>}
+                </button>
+                <button aria-label="Quitar de favoritos" className="text-tenue hover:text-malo" onClick={() => void cambiar((e) => ({ ...e, marcas: { ...e.marcas, [id]: { ...m, e: 'ninguna', t: Date.now() } } }))}><X size={14} /></button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="space-y-2 border-t border-borde pt-3">
         <h3 className="font-semibold">Avisos</h3>

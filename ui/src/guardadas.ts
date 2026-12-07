@@ -1,5 +1,5 @@
 import { CLAVE_CLAVES, CLAVE_GUARDADAS, CLAVE_SYNC, estadoVacio, leerAjustesSync, leerEstado, nuevaBusqueda, sincronizarAlmacen } from '@chollometro/core';
-import type { AjustesSync } from '@chollometro/core';
+import type { AjustesSync, Analizado, Marca } from '@chollometro/core';
 import type { BusquedaGuardada, EstadoGuardadas } from '@chollometro/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Plataforma } from './plataformas/tipos';
@@ -11,6 +11,8 @@ import type { Plataforma } from './plataformas/tipos';
 export function useGuardadas(plat: Plataforma | undefined) {
   const [estado, setEstado] = useState<EstadoGuardadas>(estadoVacio);
   const [listo, setListo] = useState(false);
+  const ref = useRef(estado);
+  ref.current = estado;
   const sincRef = useRef<() => Promise<void>>(undefined);
   const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -46,6 +48,17 @@ export function useGuardadas(plat: Plataforma | undefined) {
   const actualizar = useCallback((id: string, c: Partial<BusquedaGuardada>) => cambiar((e) => ({ ...e, busquedas: e.busquedas.map((b) => (b.id === id ? { ...b, ...c, modificada: Date.now() } : b)) })), [cambiar]);
   const borrar = useCallback((id: string) => cambiar((e) => ({ ...e, busquedas: e.busquedas.filter((b) => b.id !== id), borradas: { ...e.borradas, [id]: Date.now() } })), [cambiar]);
 
+  const marcar = useCallback(
+    (a: Analizado, e: Marca['e']) =>
+      cambiar((st) => ({ ...st, marcas: { ...st.marcas, [a.anuncio.id]: { e, t: Date.now(), titulo: a.anuncio.titulo, url: a.anuncio.url, foto: a.anuncio.fotos[0], precio: a.coste, fuente: a.anuncio.fuente } } })),
+    [cambiar],
+  );
+  const verVisto = useCallback((id: string) => {
+    if (ref.current.vistos?.[id]) return;
+    setEstado((st) => ({ ...st, vistos: { ...st.vistos, [id]: Date.now() } }));
+    void cambiar((st) => ({ ...st, vistos: { ...st.vistos, [id]: Date.now() } }));
+  }, [cambiar]);
+
   // Sincronización con el repo privado: al abrir, al volver a la app y tras cada cambio.
   const [sync, setSync] = useState<AjustesSync>({ token: '' });
   const [sincronizando, setSincronizando] = useState(false);
@@ -76,7 +89,7 @@ export function useGuardadas(plat: Plataforma | undefined) {
     if (token.trim()) await sincronizar();
   }, [plat, sincronizar]);
 
-  return { estado, listo, guardar, actualizar, borrar, cambiar, recargar, sync, sincronizando, sincronizar, guardarToken };
+  return { marcar, verVisto, estado, listo, guardar, actualizar, borrar, cambiar, recargar, sync, sincronizando, sincronizar, guardarToken };
 }
 
 /** Las claves de eBay viajan aparte para que las lea también la revisión en segundo plano. */

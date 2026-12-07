@@ -149,6 +149,28 @@ export function analizar(anuncios: Anuncio[], consulta: string, op: OpcionesAnal
     validos.push({ a, at: extraerAtributos(a.titulo, a.descripcion), texto });
   }
 
+  // 1b) Duplicados: el mismo vendedor republica el anuncio (mismo título, precio ±5 %, misma web). Se queda el más reciente.
+  {
+    const vistos = new Map<string, typeof validos>();
+    const ordenados = [...validos].sort((x, y) => (y.a.publicado ?? 0) - (x.a.publicado ?? 0) || y.a.fotos.length - x.a.fotos.length);
+    const quedan = new Set<(typeof validos)[number]>();
+    for (const v of ordenados) {
+      if (!v.a.vendedor?.id) {
+        quedan.add(v); // sin vendedor conocido no se puede saber que sea el mismo: no se toca
+        continue;
+      }
+      const k = `${v.a.fuente}|${v.a.vendedor?.id ?? ''}|${normalizar(v.a.titulo).replace(/[^a-z0-9]+/g, ' ').trim()}`;
+      const grupo = vistos.get(k) ?? vistos.set(k, []).get(k)!;
+      const igual = grupo.find((g) => Math.abs(g.a.precio - v.a.precio) <= 0.05 * Math.max(g.a.precio, v.a.precio));
+      if (igual) descartados.push({ anuncio: v.a, motivo: `Duplicado de otro anuncio del mismo vendedor (${igual.a.id})` });
+      else {
+        grupo.push(v);
+        quedan.add(v);
+      }
+    }
+    validos.splice(0, validos.length, ...validos.filter((v) => quedan.has(v)));
+  }
+
   // 2) Valores extremos (MAD) sobre el coste, por grupo de capacidad.
   const capPedida = extraerAtributos(consulta).capacidadGb;
   const clave = (v: { at: Atributos }) => (capPedida ? `${capPedida} GB` : v.at.capacidadGb ? `${v.at.capacidadGb} GB` : 'general');

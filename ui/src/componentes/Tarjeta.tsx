@@ -1,14 +1,16 @@
-import type { Analizado } from '@chollometro/core';
+import type { Analizado, Marca } from '@chollometro/core';
+import { Heart, X } from 'lucide-react';
 import { euros, hace, miniatura, NOMBRE_ESTADO, ETIQUETA } from '../formato';
 import { Anillo } from './Anillo';
 import { ChipEl, Foto, Fuente, Insignia } from './Pieza';
 
-export function Tarjeta({ a, activa, onClick, indice }: { a: Analizado; activa: boolean; onClick: () => void; indice: number }) {
+export function Tarjeta({ a, activa, onClick, indice, marca, visto, onMarcar }: { a: Analizado; activa: boolean; onClick: () => void; indice: number; marca?: Marca['e']; visto?: boolean; onMarcar?: (e: Marca['e']) => void }) {
   const x = a.anuncio;
   const extra = a.coste - x.precio;
   const riesgo = a.banderas.some((b) => b.grave);
   const chips = [...a.chips.filter((c) => c.tono === 'malo' && c.texto.startsWith('⚠')), ...a.chips.filter((c) => !c.texto.startsWith('⚠'))].slice(0, 3);
   return (
+    <div className={`relative ${visto && !activa ? 'opacity-70' : ''}`}>
     <button
       onClick={onClick}
       style={{ animationDelay: `${Math.min(indice, 12) * 25}ms` }}
@@ -44,5 +46,12 @@ export function Tarjeta({ a, activa, onClick, indice }: { a: Analizado; activa: 
       </div>
       <span className="pointer-events-none absolute right-2 top-2 hidden" style={{ color: ETIQUETA[a.etiqueta].color }} />
     </button>
+    {onMarcar && (
+      <div className="absolute bottom-2 right-2 flex gap-1">
+        <button aria-label={marca === 'fav' ? 'Quitar de favoritos' : 'Favorito'} className={`rounded-full bg-black/40 p-1.5 transition hover:bg-black/60 ${marca === 'fav' ? 'text-rose-400' : 'text-tenue'}`} onClick={() => onMarcar(marca === 'fav' ? 'ninguna' : 'fav')}><Heart size={15} fill={marca === 'fav' ? 'currentColor' : 'none'} /></button>
+        <button aria-label={marca === 'descartado' ? 'Restaurar' : 'Descartar'} className={`rounded-full bg-black/40 p-1.5 transition hover:bg-black/60 ${marca === 'descartado' ? 'text-amber-300' : 'text-tenue'}`} onClick={() => onMarcar(marca === 'descartado' ? 'ninguna' : 'descartado')}><X size={15} /></button>
+      </div>
+    )}
+    </div>
   );
 }
