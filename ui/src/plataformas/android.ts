@@ -6,6 +6,9 @@ import type { Plataforma } from './tipos';
 /** Plugin nativo propio (android/app/src/main/java/.../NavegadorPlugin.java): WebView oculto. */
 interface NavegadorPlugin {
   cargar(o: { url: string; timeoutMs?: number; esperaMs?: number }): Promise<{ html: string; url: string }>;
+  leer(o: { clave: string }): Promise<{ valor: string | null }>;
+  escribir(o: { clave: string; valor: string }): Promise<void>;
+  prepararAvisos(o: { activos: boolean; cadenciaMin: number }): Promise<{ permiso: boolean }>;
 }
 const Navegador = registerPlugin<NavegadorPlugin>('Navegador');
 
@@ -41,4 +44,7 @@ export const android: Plataforma = {
   plan: PLAN_ANDROID,
   navegador,
   abrir: (url) => window.open(url, '_system'),
+  leer: async (clave) => (await Navegador.leer({ clave })).valor,
+  escribir: (clave, valor) => Navegador.escribir({ clave, valor }),
+  prepararAvisos: (o) => Navegador.prepararAvisos(o),
 };

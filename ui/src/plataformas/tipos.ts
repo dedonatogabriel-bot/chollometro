@@ -9,4 +9,11 @@ export interface Plataforma {
   navegador?: NavegadorFn;
   /** Abre una URL fuera de la app (navegador del sistema o pestaña nueva). */
   abrir(url: string): void;
+  /** Almacén clave→texto que también ve la revisión en segundo plano (no localStorage en Android/extensión). */
+  leer(clave: string): Promise<string | null>;
+  escribir(clave: string, valor: string): Promise<void>;
+  /** Pide permiso de notificaciones y/o ajusta la cadencia de la revisión (Android). */
+  prepararAvisos?(o: { activos: boolean; cadenciaMin: number }): Promise<{ permiso: boolean }>;
+  /** Lanza ya una revisión (extensión). */
+  revisarAhora?(): Promise<number>;
 }

@@ -15,4 +15,6 @@ export const web: Plataforma = {
   http,
   plan: PLAN_SERVIDOR,
   abrir: (url) => window.open(url, '_blank'),
+  leer: async (k) => localStorage.getItem(k),
+  escribir: async (k, v) => localStorage.setItem(k, v),
 };

@@ -16,6 +16,18 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 
 /**
@@ -105,5 +117,46 @@ public class NavegadorPlugin extends Plugin {
             ui.postDelayed(timeout, timeoutMs);
             wv.loadUrl(url);
         });
+    }
+
+    /** Almacén compartido con la revisión en segundo plano (RevisionWorker lee el mismo SharedPreferences). */
+    @PluginMethod
+    public void leer(PluginCall call) {
+        String clave = call.getString("clave");
+        JSObject r = new JSObject();
+        r.put("valor", getContext().getSharedPreferences(RevisionWorker.PREFS, Context.MODE_PRIVATE).getString(clave, null));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void escribir(PluginCall call) {
+        getContext().getSharedPreferences(RevisionWorker.PREFS, Context.MODE_PRIVATE).edit().putString(call.getString("clave"), call.getString("valor")).apply();
+        call.resolve();
+    }
+
+    /** Pide el permiso de notificaciones (Android 13+) y programa o cancela la revisión periódica. */
+    @PluginMethod
+    public void prepararAvisos(PluginCall call) {
+        boolean activos = Boolean.TRUE.equals(call.getBoolean("activos", false));
+        int cadencia = Math.max(15, call.getInt("cadenciaMin", 60));
+        Context c = getContext();
+        boolean permiso = true;
+        if (activos && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permiso = false;
+            ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.POST_NOTIFICATIONS }, 7001);
+        }
+        WorkManager wm = WorkManager.getInstance(c);
+        if (activos) {
+            Avisos.canal(c);
+            PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(RevisionWorker.class, cadencia, TimeUnit.MINUTES)
+                .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build();
+            wm.enqueueUniquePeriodicWork("revision", ExistingPeriodicWorkPolicy.UPDATE, req);
+        } else {
+            wm.cancelUniqueWork("revision");
+        }
+        JSObject r = new JSObject();
+        r.put("permiso", permiso);
+        call.resolve(r);
     }
 }

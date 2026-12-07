@@ -25,4 +25,8 @@ export const extension: Plataforma = {
   plan: PLAN_EXTENSION,
   navegador,
   abrir: (url) => void chrome.tabs.create({ url }),
+  leer: async (k) => ((await chrome.storage.local.get(k))[k] as string | undefined) ?? null,
+  escribir: (k, v) => chrome.storage.local.set({ [k]: v }),
+  revisarAhora: () => enviar<number>({ tipo: 'revisar-ahora' }),
+  prepararAvisos: async () => ({ permiso: true }),
 };

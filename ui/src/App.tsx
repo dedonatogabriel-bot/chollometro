@@ -1,9 +1,11 @@
 import { analizar, buscarEnTodas, FUENTES, juntarAnuncios, vaciarCache } from '@chollometro/core';
-import type { Analizado, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } from '@chollometro/core';
+import type { Analizado, BusquedaGuardada, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } from '@chollometro/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustes } from './ajustes';
 import { EstadoFuentes } from './componentes/EstadoFuentes';
-import { Activity, RefreshCw, Search, Settings, SlidersHorizontal } from 'lucide-react';
+import { Activity, BookmarkPlus, Bookmark, RefreshCw, Search, Settings, SlidersHorizontal } from 'lucide-react';
+import { Guardadas } from './componentes/Guardadas';
+import { guardarClaves, useGuardadas } from './guardadas';
 import { Ficha } from './componentes/Ficha';
 import { Mercado } from './componentes/Mercado';
 import { Tarjeta } from './componentes/Tarjeta';
@@ -48,8 +50,27 @@ export function App() {
   const [total, setTotal] = useState<number>();
   const [selId, setSelId] = useState<string>();
   const [filtros, setFiltros] = useState(false);
-  const [panel, setPanel] = useState<'' | 'fuentes' | 'ajustes'>('');
+  const [panel, setPanel] = useState<'' | 'fuentes' | 'ajustes' | 'guardadas'>('');
   const [nueva, setNueva] = useState<{ v: string; url: string }>();
+  const gd = useGuardadas(plat);
+  const [revisando, setRevisando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  useEffect(() => { if (plat) void guardarClaves(plat, { ebayClientId: aj.ebayClientId, ebayClientSecret: aj.ebayClientSecret }); }, [plat, aj.ebayClientId, aj.ebayClientSecret]);
+  const pendientes = gd.estado.busquedas.reduce((n, b) => n + (b.pendientes?.length ?? 0), 0);
+  const yaGuardada = gd.estado.busquedas.some((b) => b.consulta.trim().toLowerCase() === consulta.trim().toLowerCase());
+  const guardarBusqueda = async () => {
+    const q = (buscado || consulta).trim();
+    if (!q) return;
+    const f: Filtros = { ...(min ? { precioMin: parseFloat(min) } : {}), ...(max ? { precioMax: parseFloat(max) } : {}) };
+    await gd.guardar({ consulta: q, filtros: f, perfil, fuentes: FUENTES.filter((x) => aj.fuentes[x.id]).map((x) => x.id), precioObjetivo: nube ? Math.round(nube.p25) : undefined });
+    setAviso(`Guardada. Aviso si sale algo por ${nube ? euros(Math.round(nube.p25)) : 'debajo de tu precio'} o un chollo; puedes cambiarlo en ★.`);
+    setPanel('guardadas');
+  };
+  const revisarYa = async () => {
+    if (!plat?.revisarAhora) return;
+    setRevisando(true);
+    try { await plat.revisarAhora(); await gd.recargar(); } finally { setRevisando(false); }
+  };
   const idBusqueda = useRef(0);
 
   useEffect(() => void detectarPlataforma().then(setPlat), []);
@@ -119,6 +140,18 @@ export function App() {
     [consulta, ctx, plat, min, max, aj.fuentes, setAj],
   );
 
+  const [lanzar, setLanzar] = useState(0);
+  useEffect(() => { if (lanzar) void buscar(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lanzar]);
+  const abrirGuardada = (b: BusquedaGuardada) => {
+    setConsulta(b.consulta);
+    setMin(b.filtros.precioMin != null ? String(b.filtros.precioMin) : '');
+    setMax(b.filtros.precioMax != null ? String(b.filtros.precioMax) : '');
+    setPerfil(b.perfil);
+    setPanel('');
+    setLanzar((n) => n + 1);
+  };
+
   // El análisis se recalcula cada vez que llega una fuente, sin bloquear la lista.
   const analisis = useMemo(() => {
     const { anuncios, referencias } = juntarAnuncios(Object.values(resultados));
@@ -169,6 +202,13 @@ export function App() {
           </form>
           <span className="hidden flex-1 md:block" />
           <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-white/5 md:hidden ${filtros ? 'text-acento' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
+          {total != null && !buscando && lista.length > 0 && !yaGuardada && (
+            <button aria-label="Guardar búsqueda" title="Guardar búsqueda: la reviso cada hora y te aviso" className="rounded-xl p-2 text-acento hover:bg-white/5" onClick={() => void guardarBusqueda()}><BookmarkPlus size={20} /></button>
+          )}
+          <button aria-label="Búsquedas guardadas" className="relative rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => { setAviso(''); setPanel(panel === 'guardadas' ? '' : 'guardadas'); }}>
+            <Bookmark size={20} />
+            {pendientes > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-acento px-1 text-[10px] font-bold text-black">{pendientes}</span>}
+          </button>
           <button aria-label="Estado de las fuentes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}><Activity size={20} /></button>
           <button aria-label="Ajustes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}><Settings size={20} /></button>
         </div>
@@ -217,6 +257,12 @@ export function App() {
         )}
       </header>
 
+      {panel === 'guardadas' && (
+        <>
+          {aviso && <p className="mx-3 mb-2 rounded-xl border border-acento/30 bg-acento/10 p-2 text-sm md:mx-5">{aviso}</p>}
+          <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} revisando={revisando} onCerrar={() => setPanel('')} />
+        </>
+      )}
       {panel === 'fuentes' && <EstadoFuentes resultados={rs} plat={plat} ctx={ctx!} onCerrar={() => setPanel('')} />}
       {panel === 'ajustes' && (
         <section className="mx-3 mb-2 space-y-2 rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">

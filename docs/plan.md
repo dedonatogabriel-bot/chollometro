@@ -17,3 +17,8 @@ Cada fase termina con APK y extensión en Releases y la lista de lo pendiente.
 6. **Extras** — historial P25/P50/P75, duplicados (título + precio ±5 % + dHash), favoritos/descartados/vistos,
    bajadas de precio, vendidos/retirados.
 7. **Monitorización** — "Estado de las fuentes", aviso tras fallos seguidos, prueba real diaria.
+
+## Fase 3 · Búsquedas guardadas y avisos (v0.3.0)
+- `core/src/guardadas.ts`: modelo, `revisarBusqueda/revisarTodas`, avisos agrupados, silencio, fusión con ediciones concurrentes.
+- Extensión: `chrome.alarms` + `chrome.notifications` en el service worker. Android: `RevisionWorker` (WorkManager) carga `ui/dist/bg.js` en un WebView sin pantalla; red/almacén/avisos por el puente `Nativo`.
+- Almacén compartido UI↔fondo: `chrome.storage.local` (extensión) / SharedPreferences (Android) con claves `chollometro.guardadas.v1` y `chollometro.claves.v1`.

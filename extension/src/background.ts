@@ -6,6 +6,9 @@
  *  - Para webs con protección anti-bots, carga la página en una pestaña en segundo plano y extrae el HTML.
  */
 
+import { CLAVE_CLAVES, CLAVE_GUARDADAS, fusionarRevisiones, leerEstado, PLAN_EXTENSION, revisarTodas } from '@chollometro/core';
+import type { Aviso, Contexto } from '@chollometro/core';
+
 type Peticion = { url: string; method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number };
 
 const APP = chrome.runtime.getURL('app/index.html');
@@ -106,6 +109,7 @@ async function navegador(o: { url: string; timeoutMs?: number; esperaMs?: number
 }
 
 chrome.runtime.onMessage.addListener((msg: { tipo: string; peticion?: Peticion; url?: string; timeoutMs?: number; esperaMs?: number }, _s, responder) => {
+  if (msg.tipo === 'revisar-ahora') return false;
   const tarea =
     msg.tipo === 'http'
       ? http(msg.peticion!)
@@ -117,4 +121,79 @@ chrome.runtime.onMessage.addListener((msg: { tipo: string; peticion?: Peticion; 
     (e: unknown) => responder({ ok: false, error: e instanceof Error ? e.message : String(e) }),
   );
   return true; // respuesta asíncrona
+});
+
+
+/* ───────── Búsquedas guardadas: revisión periódica con alarmas ───────── */
+
+const ALARMA = 'revision';
+const ICONO = chrome.runtime.getURL('iconos/icono-128.png');
+const urlsAviso = new Map<string, string>();
+
+async function leerAlmacen(clave: string): Promise<string | undefined> {
+  return ((await chrome.storage.local.get(clave))[clave] as string | undefined);
+}
+
+/** Crea/ajusta la alarma según los ajustes (cadencia mínima 30 min; la API permite 30 en MV3). */
+async function programar() {
+  const e = leerEstado(await leerAlmacen(CLAVE_GUARDADAS));
+  const hay = e.avisos.activos && e.busquedas.some((b) => b.activa);
+  const actual = await chrome.alarms.get(ALARMA);
+  if (!hay) return void (actual && (await chrome.alarms.clear(ALARMA)));
+  const periodo = Math.max(30, e.avisos.cadenciaMin || 60);
+  if (!actual || actual.periodInMinutes !== periodo) await chrome.alarms.create(ALARMA, { delayInMinutes: 1, periodInMinutes: periodo });
+}
+
+function notificar(a: Aviso) {
+  const id = `${a.tipo}:${Date.now()}`;
+  if (a.url) urlsAviso.set(id, a.url);
+  void chrome.notifications.create(id, { type: 'basic', iconUrl: ICONO, title: a.titulo, message: a.cuerpo, priority: a.tipo === 'chollos' ? 2 : 1 });
+}
+
+let revisando = false;
+/** Una ronda: solo HTTP (nunca abre pestañas por sorpresa), y guarda mezclando con lo que haya editado el usuario. */
+async function revisarAhora(): Promise<number> {
+  if (revisando) return 0;
+  revisando = true;
+  try {
+    const estado = leerEstado(await leerAlmacen(CLAVE_GUARDADAS));
+    if (!estado.busquedas.some((b) => b.activa)) return 0;
+    const claves = JSON.parse((await leerAlmacen(CLAVE_CLAVES)) ?? '{}') as Contexto['claves'];
+    const ctx: Contexto = { http: (p) => http(p), claves };
+    const r = await revisarTodas(estado, ctx, { plan: PLAN_EXTENSION, metodos: ['http'], entorno: 'dispositivo' });
+    const fusion = fusionarRevisiones(leerEstado(await leerAlmacen(CLAVE_GUARDADAS)), r.estado);
+    await chrome.storage.local.set({ [CLAVE_GUARDADAS]: JSON.stringify(fusion) });
+    r.avisos.forEach(notificar);
+    await actualizarInsignia(fusion.busquedas.reduce((n, b) => n + (b.pendientes?.length ?? 0), 0));
+    return r.revisadas;
+  } finally {
+    revisando = false;
+  }
+}
+
+async function actualizarInsignia(n: number) {
+  await chrome.action.setBadgeText({ text: n ? String(Math.min(n, 99)) : '' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#ff7a1a' });
+}
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === ALARMA) void revisarAhora().catch(() => undefined);
+});
+chrome.notifications.onClicked.addListener(async (id) => {
+  const url = urlsAviso.get(id);
+  await chrome.notifications.clear(id);
+  if (url) await chrome.tabs.create({ url });
+  else await chrome.tabs.create({ url: APP });
+});
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === 'local' && c[CLAVE_GUARDADAS]) void programar();
+});
+chrome.runtime.onInstalled.addListener(() => void programar());
+chrome.runtime.onStartup.addListener(() => void programar());
+void programar();
+
+chrome.runtime.onMessage.addListener((msg: { tipo: string }, _s, responder) => {
+  if (msg.tipo !== 'revisar-ahora') return false;
+  revisarAhora().then((n) => responder({ ok: true, valor: n }), (e: unknown) => responder({ ok: false, error: e instanceof Error ? e.message : String(e) }));
+  return true;
 });
