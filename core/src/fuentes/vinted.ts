@@ -1,7 +1,7 @@
 import type { Anuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
 import { extraerJsonTras } from '../util/texto';
-import { conHttps, ejecutar, obtenerHtml, estadoDesdeTexto, filtrarPrecio, leer, num, str, pistaHtml } from './comun';
+import { conHttps, ejecutar, obtenerHtml, estadoDesdeTexto, filtrarPrecio, leer, num, str, pistaHtml, sinVerificacion } from './comun';
 
 /*
  * Vinted (diciembre 2026): /api/v2/catalog/items ya no existe (404). La página /catalog?search_text=…
@@ -49,6 +49,7 @@ function precio(o: unknown): number | undefined {
 }
 
 export function parseVinted(html: string): { anuncios: Anuncio[]; total?: number } {
+  sinVerificacion(html.slice(0, 50_000), 'Vinted');
   const flight = flightDeHtml(html);
   const marcador = '"items":{"items":';
   const r = extraerJsonTras(flight, marcador);

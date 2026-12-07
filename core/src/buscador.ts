@@ -35,8 +35,14 @@ interface EntradaCache {
 }
 const cache = new Map<string, EntradaCache>();
 
+/** Fuentes que han pedido verificación humana: se dejan en paz un rato para no empeorar el bloqueo. */
+const pausadas = new Map<FuenteId, number>();
+const PAUSA_MS = 10 * 60_000;
+const esVerificacion = (e?: string) => !!e && e.includes('verificación humana');
+
 export function vaciarCache(): void {
   cache.clear();
+  pausadas.clear();
 }
 
 function clave(f: FuenteId, consulta: string, filtros: Filtros): string {
@@ -65,6 +71,15 @@ export async function buscarEnTodas(
       op.alResponder?.(c.r);
       return c.r;
     }
+    const pausa = pausadas.get(f.id);
+    if (!op.forzar && pausa && pausa > ahora()) {
+      const r: ResultadoFuente = {
+        fuente: f.id, metodo: 'http', ok: false, ms: 0, anuncios: [],
+        error: `${f.nombre}: la web pide verificación humana. En pausa unos minutos para no empeorar el bloqueo; ábrela en el navegador, resuélvela y pulsa Actualizar`,
+      };
+      op.alResponder?.(r);
+      return r;
+    }
     const metodos = (op.plan?.[f.id] ?? f.metodos).filter((m) => f.metodos.includes(m) && (m !== 'navegador' || ctx.navegador));
     const intentos: ResultadoFuente[] = [];
     let r: ResultadoFuente | undefined;
@@ -72,12 +87,15 @@ export async function buscarEnTodas(
       r = await f.buscar(consulta, filtros, ctx, m);
       intentos.push(r);
       if (r.ok && r.anuncios.length > 0) break;
+      if (esVerificacion(r.error)) break; // probar otro método solo insiste y agrava el bloqueo
     }
     // El resultado final es el último intento; si todos fallaron, junta los errores para el diagnóstico.
     const final: ResultadoFuente = { ...r! };
     if (!final.ok || final.anuncios.length === 0) {
       final.error = intentos.map((x) => `${x.metodo}: ${x.error ?? 'sin resultados'}`).join(' · ');
     }
+    if (esVerificacion(final.error)) pausadas.set(f.id, ahora() + PAUSA_MS);
+    else pausadas.delete(f.id);
     final.ms = intentos.reduce((s, x) => s + x.ms, 0);
     if (final.ok && ttl > 0) cache.set(k, { r: final, hasta: ahora() + ttl });
     op.alResponder?.(final);

@@ -1,9 +1,5 @@
-**Rediseño de la interfaz.**
-
-- Panel de mercado al abrir la búsqueda (mediana, chollos, riesgo, nube de precios, las 3 mejores opciones) y ficha en dos columnas.
-- Móvil rehecho: buscador a todo ancho, tarjetas compactas, ficha a pantalla completa.
-- Los errores de cada fuente se ven en pantalla (antes solo en un texto emergente) y, si una web pide verificación, un botón para abrirla.
-- eBay sin claves ya no sale como fallo.
-- Modo demo (`?demo`) con datos de ejemplo para ver la interfaz sin red.
+**Verificación de Milanuncios.** Milanuncios (Imperva) puede mostrar «Pardon Our Interruption» cuando ve demasiadas
+peticiones. Ahora la app lo reconoce, lo dice claro, no insiste con otro método (empeoraba el bloqueo) y deja esa fuente
+en pausa 10 minutos. Para recuperarla: abre la web con el botón de aviso, resuelve la verificación y pulsa «Reintentar ahora».
 
 Android: instala el `.apk` encima. Extensión: descomprime el `.zip` encima y recarga en `edge://extensions`.

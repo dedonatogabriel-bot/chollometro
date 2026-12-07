@@ -104,3 +104,18 @@ export function pistaHtml(html: string): string {
   const t = html.match(/<title[^>]*>([^<]{0,80})/i)?.[1]?.trim();
   return `[${t ? `«${t}», ` : ''}${Math.round(html.length / 1024)} kB]`;
 }
+
+/** Texto de las páginas de «¿eres humano?» (Imperva, Cloudflare, DataDome…). */
+export const RE_VERIFICACION = /Pardon Our Interruption|Just a moment\.\.\.|captcha-delivery|Attention Required|Access Denied/i;
+
+export class ErrorVerificacion extends Error {
+  constructor(public sitio: string) {
+    super(`${sitio}: la web pide verificación humana («¿eres humano?»). Ábrela en el navegador, resuélvela una vez y vuelve a buscar`);
+    this.name = 'ErrorVerificacion';
+  }
+}
+
+/** Lanza ErrorVerificacion si el HTML es una página de verificación en lugar de resultados. */
+export function sinVerificacion(html: string, sitio: string): void {
+  if (html.length < 200_000 && RE_VERIFICACION.test(html.slice(0, 5000))) throw new ErrorVerificacion(sitio);
+}

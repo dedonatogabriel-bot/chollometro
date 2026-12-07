@@ -207,11 +207,12 @@ export function App() {
             {fallos.map((r) => (
               <p key={r.fuente}>
                 <strong>{NOMBRE_FUENTE[r.fuente]}</strong>: {r.ok ? 'respondió sin anuncios' : r.error}
-                {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon/i.test(r.error ?? '') && (
+                {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon|verificación/i.test(r.error ?? '') && (
                   <button className="ml-2 rounded bg-malo/20 px-1.5 py-0.5 font-semibold underline" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
                 )}
               </p>
             ))}
+            {!buscando && <button className="mt-1 rounded bg-malo/20 px-2 py-0.5 font-semibold" onClick={() => void buscar(true)}>Reintentar ahora</button>}
           </div>
         )}
       </header>

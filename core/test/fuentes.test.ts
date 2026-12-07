@@ -185,6 +185,22 @@ describe('buscador en paralelo', () => {
     expect(r!.anuncios).toHaveLength(2);
   });
 
+  it('si una web pide verificación no insiste con otro método y la deja en pausa', async () => {
+    vaciarCache();
+    let n = 0;
+    const html = '<html><head><title>Pardon Our Interruption</title></head><body>captcha</body></html>';
+    const http: HttpFn = async () => (n++, { status: 200, headers: {}, body: html });
+    const navegador = async (o: { url: string }) => (n++, { html, url: o.url });
+    const [r] = await buscarEnTodas('iphone', {}, { http, navegador }, { fuentes: ['milanuncios'] });
+    expect(r!.ok).toBe(false);
+    expect(r!.error).toContain('verificación humana');
+    expect(n).toBe(1); // no probó el navegador
+    await buscarEnTodas('iphone', {}, { http, navegador }, { fuentes: ['milanuncios'] });
+    expect(n).toBe(1); // en pausa: ni siquiera pregunta
+    await buscarEnTodas('iphone', {}, { http, navegador }, { fuentes: ['milanuncios'], forzar: true });
+    expect(n).toBe(2); // «Actualizar» sí reintenta
+  });
+
   it('en servidor solo consulta las fuentes que funcionan allí', async () => {
     vaciarCache();
     const http = rapido({});

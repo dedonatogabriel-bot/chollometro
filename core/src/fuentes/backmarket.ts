@@ -1,7 +1,7 @@
 import type { Anuncio, Filtros, Fuente } from '../tipos';
 import { qs } from '../util/red';
 import { decodificarHtml, parsePrecio, textoPlano } from '../util/texto';
-import { ejecutar, obtenerHtml, pistaHtml } from './comun';
+import { ejecutar, obtenerHtml, pistaHtml, sinVerificacion } from './comun';
 
 /*
  * Back Market (diciembre 2026): /es-es/search?q=… se renderiza en servidor con tarjetas
@@ -65,6 +65,7 @@ function referencia(ruta: string, titulo: string, precio: number, nuevo: number 
 }
 
 export function parseBackmarket(html: string): Anuncio[] {
+  sinVerificacion(html, 'Back Market');
   const todos = [...parseTarjetas(html), ...parseEnlaces(html)];
   const vistos = new Set<string>();
   const out = todos.filter((a) => Number.isFinite(a.precio) && !vistos.has(a.idFuente) && vistos.add(a.idFuente));
