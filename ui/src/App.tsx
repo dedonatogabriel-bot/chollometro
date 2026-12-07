@@ -11,9 +11,10 @@ import { FiltrosMovil } from './componentes/Filtros';
 import { Ficha } from './componentes/Ficha';
 import { Guardadas } from './componentes/Guardadas';
 import { Hoja } from './componentes/Hoja';
-import { Mercado } from './componentes/Mercado';
+import { Fila, FilaEsqueleto } from './componentes/Fila';
+import { FranjaMercado, Mercado } from './componentes/Mercado';
+import { Inicio, SinResultados } from './componentes/Estados';
 import { Navegacion, type Seccion } from './componentes/Navegacion';
-import { Tarjeta } from './componentes/Tarjeta';
 import { resultadosDemo } from './demo';
 import { etiquetasExcluir, FILTROS_VACIOS, type Corte, type EstadoFiltros } from './filtros';
 import { euros, NOMBRE_FUENTE } from './formato';
@@ -42,6 +43,9 @@ export function App() {
   const [buscado, setBuscado] = useState('');
   const [total, setTotal] = useState<number>();
   const [selId, setSelId] = useState<string>();
+  const [grupoSel, setGrupoSel] = useState('todos');
+  const [rango, setRango] = useState<[number, number]>();
+  const [hojaMercado, setHojaMercado] = useState(false);
   const [seccion, setSeccion] = useState<Seccion>('buscar');
   const [hojaFiltros, setHojaFiltros] = useState(false);
   const [nueva, setNueva] = useState<{ v: string; url: string }>();
@@ -97,6 +101,8 @@ export function App() {
       setBuscado(q);
       setResultados({});
       setSelId(undefined);
+      setGrupoSel('todos');
+      setRango(undefined);
       setTotal(undefined);
       setAj({ ultimaBusqueda: q });
       const t0 = performance.now();
@@ -141,6 +147,8 @@ export function App() {
   const marcas = gd.estado.marcas;
   const lista = useMemo(() => {
     let l = analisis.analizados;
+    if (grupoSel !== 'todos') l = l.filter((a) => a.grupo === grupoSel);
+    if (rango) l = l.filter((a) => a.coste >= rango[0] && a.coste <= rango[1]);
     if (!verDescartados) l = l.filter((a) => marcas?.[a.anuncio.id]?.e !== 'descartado');
     if (corte === 'favoritos') l = l.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
@@ -150,7 +158,7 @@ export function App() {
     if (orden === 'precio') o.sort((a, b) => a.coste - b.coste);
     else if (orden === 'recientes') o.sort((a, b) => (b.anuncio.publicado ?? 0) - (a.anuncio.publicado ?? 0));
     return o;
-  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas]);
+  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango]);
 
   const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
   // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
@@ -231,30 +239,26 @@ export function App() {
 
   const columnaLista = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <div key={i} className="esqueleto m-3 h-[104px] rounded-[14px]" />)}
-        {lista.map((a, i) => (
-          <Tarjeta key={a.anuncio.id} a={a} indice={i} activa={sel?.anuncio.id === a.anuncio.id} marca={marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => marcar(a, e)} onClick={() => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
+      {!escritorio && nube && !sel && <FranjaMercado analisis={analisis} onAbrir={() => setHojaMercado(true)} />}
+      {rango && (
+        <div className="flex items-center gap-2 border-b border-borde bg-panel2 px-3.5 py-2 text-[13px]">
+          <span className="font-semibold">Precio {euros(rango[0])}–{euros(rango[1])}</span>
+          <button className="ml-auto min-h-9 rounded-[10px] border border-borde bg-panel px-3 font-semibold" onClick={() => setRango(undefined)}>Quitar filtro de precio</button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto" data-lista>
+        {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <FilaEsqueleto key={i} escritorio={escritorio} />)}
+        {lista.map((a) => (
+          <Fila key={a.anuncio.id} id={`fila-${a.anuncio.id}`} a={a} nube={nube} grupo={analisis.grupos[a.grupo]} escritorio={escritorio} activa={sel?.anuncio.id === a.anuncio.id} marca={marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => marcar(a, e)} onClick={() => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
         ))}
-        {!buscando && total != null && lista.length === 0 && (
-          <div className="m-4 rounded-[14px] border border-borde bg-panel p-6 text-center text-tenue">
-            <p className="font-semibold text-texto">Sin resultados</p>
-            <p className="mt-1 text-sm">Prueba con otras palabras, quita filtros o revisa el estado de las fuentes.</p>
-            {nFiltros > 0 && <button className="mt-3 min-h-11 rounded-[10px] border border-borde px-4 font-semibold text-texto" onClick={() => { setF(FILTROS_VACIOS); setCorte('todos'); }}>Quitar filtros</button>}
-          </div>
-        )}
+        {!buscando && total != null && lista.length === 0 && <SinResultados hayFiltros={nFiltros > 0 || corte !== 'todos' || !!rango} onQuitar={() => { setF(FILTROS_VACIOS); setCorte('todos'); setRango(undefined); setGrupoSel('todos'); }} />}
         {!buscando && total != null && lista.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-3 p-3 text-[13px]">
             {descartadosAqui > 0 && <button className="min-h-11 text-tenue underline" onClick={() => setVerDescartados(!verDescartados)}>{verDescartados ? 'Ocultar descartados' : `+${descartadosAqui} descartados`}</button>}
             <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-borde px-4 text-tenue hover:text-texto" onClick={() => void buscar(true)}><RefreshCw size={14} /> Actualizar resultados</button>
           </div>
         )}
-        {total == null && !buscando && lista.length === 0 && (
-          <div className="m-4 rounded-[14px] border border-dashed border-borde p-8 text-center text-tenue">
-            <p className="text-lg font-bold text-texto">Busca algo y te digo si es un chollo</p>
-            <p className="mt-1 text-sm">Consulto {FUENTES.length} webs a la vez, limpio los anuncios que no son el producto, comparo precios y puntúo cada uno de 0 a 100.</p>
-          </div>
-        )}
+        {total == null && !buscando && lista.length === 0 && <Inicio guardadas={gd.estado.busquedas} onAbrir={abrirGuardada} />}
       </div>
     </div>
   );
@@ -262,7 +266,7 @@ export function App() {
   const detalle = sel ? (
     <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
   ) : nube ? (
-    <Mercado analisis={analisis} onElegir={(a) => setSelId(a.anuncio.id)} />
+    <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => setSelId(a.anuncio.id)} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
   ) : (
     <div className="grid flex-1 place-items-center border-l border-borde text-tenue">El análisis del mercado aparecerá aquí</div>
   );
@@ -288,6 +292,11 @@ export function App() {
           columnaLista
         )}
       </main>
+      {!escritorio && nube && (
+        <Hoja abierta={hojaMercado} onCerrar={() => setHojaMercado(false)} titulo="Mercado">
+          <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => { setHojaMercado(false); setSelId(a.anuncio.id); }} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
+        </Hoja>
+      )}
       <Hoja abierta={hojaFiltros && !escritorio} onCerrar={() => setHojaFiltros(false)} titulo="Filtros">
         <FiltrosMovil f={f} onF={onF} fuentes={aj.fuentes} onFuentes={(fu) => setAj({ fuentes: fu })} />
         <button className="mt-4 h-12 w-full rounded-[10px] bg-tinta text-[15px] font-bold text-sobretinta" onClick={() => setHojaFiltros(false)}>Ver {lista.length} anuncios</button>

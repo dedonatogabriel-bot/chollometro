@@ -1,75 +1,132 @@
-import type { Analizado, ResultadoAnalisis } from '@chollometro/core';
-import { Flame, Gauge, Scale, ShieldCheck } from 'lucide-react';
-import { euros, miniatura, NOMBRE_FUENTE } from '../formato';
+import type { Analizado, Nube, ResultadoAnalisis } from '@chollometro/core';
+import { HelpCircle, ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
+import { euros, miniatura, nivelDe, NOMBRE_FUENTE } from '../formato';
+import type { Plataforma } from '../plataformas/tipos';
+import { Hoja } from './Hoja';
 import { Nota } from './Nota';
-import { nivelDe } from '../formato';
 import { NubePrecios } from './NubePrecios';
-import { Foto, Insignia } from './Pieza';
+import { Foto } from './Pieza';
+import { Segmentado } from './Segmentado';
 
-function Tile({ icono, titulo, valor, sub, color }: { icono: React.ReactNode; titulo: string; valor: string; sub?: string; color?: string }) {
+export function ComoLeerLaNota() {
   return (
-    <div className="rounded-2xl border border-borde bg-panel p-3">
-      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-tenue">{icono}{titulo}</div>
-      <div className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color }}>{valor}</div>
-      {sub && <div className="truncate text-[11px] text-tenue">{sub}</div>}
+    <div className="space-y-3 text-[14px] leading-relaxed text-tenue">
+      <p><strong className="text-texto">Chollo:</strong> el coste total está en el 25 % más barato, sin banderas de riesgo y con nota de 75 o más.</p>
+      <p><strong className="text-texto">Buen precio:</strong> por debajo de la mediana. <strong className="text-texto">Caro:</strong> en el 25 % más caro.</p>
+      <p><strong className="text-texto">Riesgo:</strong> algo no cuadra (trampa, pago fuera de la plataforma, precio absurdo). Pregunta antes de comprar.</p>
+      <p>La nota (0–100) suma precio, estado, encaje con lo buscado, vendedor, seguridad del pago, frescura y, en tecnología, la comparación con el reacondicionado. El color solo indica el nivel.</p>
     </div>
   );
 }
 
-/** Panel de mercado: lo que se ve cuando no hay ningún anuncio abierto. */
-export function Mercado({ analisis, activo, onElegir }: { analisis: ResultadoAnalisis; activo?: Analizado; onElegir: (a: Analizado) => void }) {
-  const nube = analisis.nube!;
-  const sinRiesgo = analisis.analizados.filter((a) => !a.banderas.some((b) => b.grave));
-  const top = sinRiesgo.slice(0, 3);
-  const chollos = analisis.analizados.filter((a) => a.etiqueta === 'chollo').length;
-  const riesgo = analisis.analizados.length - sinRiesgo.length;
-  const grupos = Object.entries(analisis.grupos);
+function Cifra({ valor, texto, color, href, onAbrir }: { valor: string; texto: string; color?: string; href?: string; onAbrir?: () => void }) {
+  const cuerpo = (
+    <>
+      <div className="num text-[34px] font-extrabold leading-none" style={{ color }}>{valor}</div>
+      <div className="mt-1 text-[13px] text-tenue">{texto}{href && <ArrowUpRight size={13} className="ml-0.5 inline" />}</div>
+    </>
+  );
   return (
-    <section className="entra min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Tile icono={<Scale size={13} />} titulo="Mediana" valor={euros(nube.p50)} sub={`entre ${euros(nube.p25)} y ${euros(nube.p75)} lo normal`} />
-        <Tile icono={<Flame size={13} />} titulo="Chollos" valor={String(chollos)} color="#22d3a0" sub={`de ${analisis.analizados.length} anuncios analizados`} />
-        <Tile icono={<ShieldCheck size={13} />} titulo="Con riesgo" valor={String(riesgo)} color={riesgo ? '#fb7185' : undefined} sub="bloqueados, trampas, precio absurdo" />
-        <Tile icono={<Gauge size={13} />} titulo="Reacondicionado" valor={analisis.referencia ? euros(analisis.referencia.precio) : '—'} sub="Back Market, referencia" />
-      </div>
+    <div className="border-l-2 border-borde pl-3">
+      {href ? <button type="button" className="text-left" onClick={onAbrir}>{cuerpo}</button> : cuerpo}
+    </div>
+  );
+}
 
-      <div className="rounded-2xl border border-borde bg-panel p-4">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold">Nube de precios</h3>
-          <span className="text-xs text-tenue">{analisis.analizados.length} anuncios · pulsa un punto para abrirlo</span>
-        </div>
-        <NubePrecios datos={analisis.analizados} nube={nube} activo={activo} onElegir={onElegir} alto={170} />
-        {grupos.length > 1 && (
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {grupos.map(([g, n]) => (
-              <div key={g} className="rounded-xl bg-panel2 px-3 py-2 text-xs"><div className="font-semibold">{g}</div><div className="text-tenue">mediana {euros(n.p50)} · {n.n} anuncios</div></div>
-            ))}
+/** Mercado sin anuncio abierto: titular, grupos, nube de puntos, la mejor compra y 4 cifras. */
+export function Mercado({ analisis, grupoSel, onGrupo, onElegir, plat, rango, onRango, activo, consulta }: {
+  analisis: ResultadoAnalisis; grupoSel: string; onGrupo: (g: string) => void; onElegir: (a: Analizado) => void; plat: Plataforma;
+  rango?: [number, number]; onRango?: (r: [number, number] | undefined) => void; activo?: Analizado; consulta?: string;
+}) {
+  const [ayuda, setAyuda] = useState(false);
+  const nube = analisis.nube!;
+  const grupos = Object.entries(analisis.grupos);
+  const g: Nube = grupoSel !== 'todos' ? analisis.grupos[grupoSel] ?? nube : nube;
+  const datos = grupoSel === 'todos' ? analisis.analizados : analisis.analizados.filter((a) => a.grupo === grupoSel);
+  const mejor = datos.find((a) => !a.banderas.some((b) => b.grave));
+  const buenos = datos.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio').length;
+  const chollos = datos.filter((a) => a.etiqueta === 'chollo').length;
+  const riesgo = datos.filter((a) => a.banderas.some((b) => b.grave)).length;
+  const ref = analisis.referencia;
+  return (
+    <section className="entra min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-tenue">{consulta ? `${consulta} · ` : ''}{analisis.analizados.length} anuncios</p>
+          <div className="flex items-center gap-2">
+            <h2 className="ancho text-[38px] font-extrabold leading-tight">Se paga a {euros(g.p50)}</h2>
+            <button aria-label="Cómo leer la nota" onClick={() => setAyuda(true)} className="grid size-11 place-items-center rounded-full text-tenue hover:bg-panel2"><HelpCircle size={20} /></button>
           </div>
+        </div>
+        {grupos.length > 1 && (
+          <Segmentado className="ml-auto overflow-x-auto" etiqueta="Grupo" valor={grupoSel} onCambiar={onGrupo} opciones={[['todos', 'Todos'], ...grupos.map(([k, n]): [string, string] => [k, `${k} · ${euros(n.p50)}`])]} />
         )}
       </div>
 
-      <div className="rounded-2xl border border-borde bg-panel p-4">
-        <h3 className="mb-2 text-sm font-semibold">Las mejores opciones ahora</h3>
-        <div className="grid gap-2 lg:grid-cols-3">
-          {top.map((a, i) => (
-            <button key={a.anuncio.id} onClick={() => onElegir(a)} className="flex items-center gap-3 rounded-xl border border-borde bg-panel2 p-2 text-left transition hover:border-texto">
-              <span className="text-lg font-black text-texto">{i + 1}</span>
-              <Foto src={a.anuncio.fotos[0] ? miniatura(a.anuncio.fotos[0]) : undefined} className="size-14 shrink-0 rounded-lg" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium">{a.anuncio.titulo}</p>
-                <p className="text-base font-extrabold tabular-nums">{euros(a.coste)}</p>
-                <div className="flex items-center gap-1.5"><Insignia e={a.etiqueta} /><span className="truncate text-[10px] text-tenue">{NOMBRE_FUENTE[a.anuncio.fuente]}</span></div>
-              </div>
-              <Nota nota={a.nota} nivel={nivelDe(a)} tam={44} />
-            </button>
-          ))}
-        </div>
+      <div className="rounded-[14px] border border-borde bg-panel p-4">
+        <NubePrecios datos={datos} nube={g} activo={activo} onElegir={onElegir} rango={rango} onRango={onRango} />
       </div>
 
-      <div className="rounded-2xl border border-borde bg-panel p-4 text-xs leading-relaxed text-tenue">
-        <h3 className="mb-1 text-sm font-semibold text-texto">Cómo leer la nota</h3>
-        <p><strong className="text-chollo">Chollo</strong>: coste en el 25 % más barato, sin banderas de riesgo y nota ≥ 75. <strong className="text-bueno">Buen precio</strong>: por debajo de la mediana. <strong className="text-riesgo">Caro</strong>: en el 25 % más caro. La nota (0-100) suma precio, estado, encaje con lo buscado, vendedor, seguridad del pago, frescura y, en tecnología, la comparación con el reacondicionado.</p>
+      {mejor && (
+        <div className="flex items-center gap-4 rounded-[14px] border border-borde bg-panel p-4">
+          <Foto src={mejor.anuncio.fotos[0] ? miniatura(mejor.anuncio.fotos[0]) : undefined} className="hidden h-[130px] w-[128px] shrink-0 rounded-[10px] sm:block" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold text-chollo">La mejor compra ahora</p>
+            <p className="truncate text-[18px] font-bold">{mejor.anuncio.titulo}</p>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className="num text-[52px] font-extrabold leading-none">{euros(mejor.coste)}</span>
+              <span className="text-[13px] text-tenue">
+                {mejor.coste > mejor.anuncio.precio + 0.5 ? `${euros(mejor.anuncio.precio)} + ${euros(mejor.coste - mejor.anuncio.precio)} ${mejor.anuncio.comision ? 'protección' : 'envío'} · ` : ''}
+                {euros(Math.abs(g.p50 - mejor.coste))} {mejor.coste <= g.p50 ? 'bajo' : 'sobre'} la mediana
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button className="h-11 rounded-[10px] bg-tinta px-4 text-[14px] font-bold text-sobretinta" onClick={() => onElegir(mejor)}>Ver ficha</button>
+              <button className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-borde px-4 text-[14px] font-bold" onClick={() => plat.abrir(mejor.anuncio.url)}><ArrowUpRight size={16} /> Abrir en {NOMBRE_FUENTE[mejor.anuncio.fuente]}</button>
+            </div>
+          </div>
+          <Nota nota={mejor.nota} nivel={nivelDe(mejor)} tam={84} />
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Cifra valor={String(chollos)} texto={`chollo${chollos === 1 ? '' : 's'} de ${datos.length} anuncios`} color="var(--color-chollo)" />
+        <Cifra valor={String(buenos)} texto="buenos o mejores" color="var(--color-bueno)" />
+        <Cifra valor={String(riesgo)} texto="con riesgo grave" color="var(--color-riesgo)" />
+        <Cifra valor={ref ? euros(ref.precio) : '—'} texto={ref ? 'reacondicionado en Back Market' : 'sin referencia de reacondicionado'} href={ref?.url} onAbrir={() => ref && plat.abrir(ref.url)} />
       </div>
+
+      <Hoja abierta={ayuda} onCerrar={() => setAyuda(false)} titulo="Cómo leer la nota"><ComoLeerLaNota /></Hoja>
     </section>
+  );
+}
+
+/** Móvil: franja con la mediana y un histograma; al tocarla abre el mercado en una hoja. */
+export function FranjaMercado({ analisis, onAbrir }: { analisis: ResultadoAnalisis; onAbrir: () => void }) {
+  const nube = analisis.nube!;
+  const N = 18;
+  const lo = nube.p10 * 0.8, hi = nube.p90 * 1.1;
+  const cubos = Array.from({ length: N }, () => ({ n: 0, c: 0, riesgo: 0 }));
+  for (const a of analisis.analizados) {
+    const i = Math.min(N - 1, Math.max(0, Math.floor(((a.coste - lo) / (hi - lo)) * N)));
+    cubos[i]!.n++;
+  }
+  const max = Math.max(1, ...cubos.map((c) => c.n));
+  return (
+    <button type="button" aria-label="Abrir el mercado" onClick={onAbrir} className="flex w-full items-center gap-4 border-b border-borde bg-panel px-4 py-2.5 text-left">
+      <div>
+        <div className="num text-[30px] font-extrabold leading-none">{euros(nube.p50)}</div>
+        <div className="text-[12px] text-tenue">mediana de {analisis.analizados.length}</div>
+      </div>
+      <div className="flex h-10 flex-1 items-end gap-[3px]" aria-hidden>
+        {cubos.map((c, i) => {
+          const medio = lo + ((i + 0.5) / N) * (hi - lo);
+          const color = medio < nube.p25 ? 'var(--color-bueno)' : medio > nube.p75 ? 'var(--color-caro)' : 'var(--color-tenue)';
+          return <span key={i} className="flex-1 rounded-sm" style={{ height: `${Math.max(c.n ? 12 : 3, (c.n / max) * 100)}%`, background: c.n ? color : 'var(--color-borde)' }} />;
+        })}
+      </div>
+      <span className="text-[13px] font-bold">Mercado</span>
+    </button>
   );
 }
