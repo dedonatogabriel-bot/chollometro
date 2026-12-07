@@ -15,3 +15,16 @@ completa con el diagnóstico de la Fase 0.
 
 Si un formato cambia, el parser lanza un error con el texto "¿ha cambiado el formato?" y la fuente aparece en
 rojo en el diagnóstico y en "Estado de las fuentes"; el resto sigue funcionando.
+
+## Resultados de la Fase 0 (7 dic 2026, búsqueda «iphone 13», v0.0.1)
+
+Tiempos de una sola ejecución; "HTTP" = petición directa, "Navegador" = WebView/pestaña oculta.
+
+| Fuente | Servidor (Actions, EE. UU.) | PC (extensión) HTTP / Navegador | Android HTTP nativo / WebView | Decisión |
+|---|---|---|---|---|
+| Wallapop | ✅ HTTP 0,4 s · 40 | ✅ 0,26 s / – | ✅ 0,33 s / – | HTTP en todos los sitios |
+| Vinted | ✅ HTTP 1,4 s · 96 | ✅ 0,87 s / ✅ 5,4 s | ✅ 1,26 s / ✅ 6,9 s | HTTP; navegador solo de respaldo |
+| Milanuncios | ❌ 403 (Imperva) | ✅ 0,94 s / ✅ 4,6 s | ✅ 0,97 s / ✅ 7,2 s · 41 | HTTP desde dispositivo; no en servidor |
+| Todocolección | ❌ 403 (Cloudflare) | ❌ 403 / ✅ 2,6 s · 24 | ✅ 0,44 s / ✅ 5,2 s · 24 | Android HTTP; PC con pestaña oculta |
+| Back Market | ❌ 403 (Cloudflare) | 200 sin tarjetas leídas / ✅ 3,7 s · 6 | ❌ 403 / ❌ 0 | En revisión (parser corregido en 0.0.2) |
+| eBay | pendiente de claves | pendiente | pendiente | API oficial Browse |
