@@ -1,6 +1,10 @@
 name: Release (APK firmado + extensión)
-# Se lanza al subir una etiqueta vX.Y.Z. Compila TODO aquí, nunca en local.
+# Se lanza a mano (Actions → Run workflow, con la versión) o al subir una etiqueta vX.Y.Z.
+# Compila TODO aquí, nunca en local. Si la etiqueta no existe, la crea gh release.
 on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Versión (p. ej. 0.1.0)', required: true }
   push:
     tags: ['v*']
 
@@ -10,7 +14,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      CHOLLO_VERSION: ${{ github.ref_name }}
+      ETIQUETA: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,7 +23,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Versión
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${ETIQUETA#v}"
           echo "CHOLLO_VERSION=$V" >> "$GITHUB_ENV"
           # versionCode creciente: MAYOR*10000 + MENOR*100 + PARCHE
           IFS=. read -r A B C <<< "${V%%-*}"
@@ -60,5 +64,5 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           PRE=""; case "$CHOLLO_VERSION" in 0.*) PRE="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" $PRE --title "Chollómetro $CHOLLO_VERSION" --notes-file docs/notas-version.md \
+          gh release create "$ETIQUETA" --target "$GITHUB_SHA" $PRE --title "Chollómetro $CHOLLO_VERSION" --notes-file docs/notas-version.md \
             "chollometro-${CHOLLO_VERSION}.apk" "chollometro-extension-${CHOLLO_VERSION}.zip"
