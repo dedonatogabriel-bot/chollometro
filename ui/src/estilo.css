@@ -1,4 +1,44 @@
 @import 'tailwindcss';
 
-:root { color-scheme: light dark; }
-body { margin: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@theme {
+  --color-fondo: #090b10;
+  --color-panel: #11141c;
+  --color-panel2: #181c27;
+  --color-borde: #232838;
+  --color-texto: #e8ebf3;
+  --color-tenue: #8b93a7;
+  --color-acento: #ff7a1a;
+  --color-chollo: #22d3a0;
+  --color-bueno: #38bdf8;
+  --color-malo: #fb7185;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root { color-scheme: dark; }
+html, body, #raiz { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(255, 122, 26, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 160, 0.08), transparent 55%),
+    var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+* { scrollbar-width: thin; scrollbar-color: #2a3042 transparent; }
+button { cursor: pointer; }
+input, select { color: inherit; }
+input::placeholder { color: var(--color-tenue); }
+
+@keyframes brillo { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.esqueleto {
+  background: linear-gradient(90deg, #151927 25%, #1e2333 37%, #151927 63%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s ease infinite;
+}
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.entra { animation: entra 0.25s ease both; }
+.brillo-chollo { box-shadow: 0 0 0 1px rgba(34, 211, 160, 0.45), 0 0 24px -6px rgba(34, 211, 160, 0.45); }

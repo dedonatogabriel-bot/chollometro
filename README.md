@@ -10,12 +10,12 @@ aparece un chollo en una búsqueda guardada.
   GitHub Actions en [Releases](../../releases), y los datos se sincronizan con un repo privado.
 - **Coste 0 €.**
 
-> Estado: **Fase 1 (búsqueda al momento)**. Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
+> Estado: **Fase 2 (puntuación y nube de precios)**. Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
 
 ## Arquitectura
 
 ```
-core/        TypeScript puro: adaptadores de fuentes, normalización, (pronto) puntuación.
+core/        TypeScript puro: adaptadores de fuentes, normalización y motor de puntuación (core/src/analisis).
              No depende de ninguna plataforma: recibe una función `http` (y opcionalmente `navegador`) inyectada.
 ui/          React + Vite + Tailwind, mobile-first, compartida por la app y la extensión. Detecta la plataforma
              (Android / extensión / web) y le pide el HTTP y el navegador oculto a cada una.

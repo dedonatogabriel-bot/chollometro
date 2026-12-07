@@ -30,28 +30,31 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('busca, muestra los anuncios de las fuentes que responden y marca las que fallan', async () => {
+  it('busca, analiza y muestra los anuncios de las fuentes que responden y marca las que fallan', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(await screen.findByPlaceholderText(/qué buscas/i), 'iphone 13');
+    await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
     await waitFor(() => expect(screen.getByText('iPhone 13 128GB')).toBeTruthy());
     expect(screen.getByText('iphone 13 128gb perfecto estado 86%')).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByText(/✘/).length).toBeGreaterThan(0));
-    // el más barato (la funda de 5 €) va primero con orden por precio
-    const titulos = screen.getAllByRole('button').map((b) => b.textContent ?? '');
-    expect(titulos.findIndex((t) => t.includes('Funda iPhone 13'))).toBeLessThan(titulos.findIndex((t) => t.includes('iPhone 13 128GB')));
+    // la funda no es el producto: se descarta del análisis
+    expect(screen.queryByText('Funda iPhone 13')).toBeNull();
+    // cada tarjeta lleva su puntuación
+    expect(screen.getAllByRole('img', { name: /Puntuación \d+ sobre 100/ }).length).toBeGreaterThanOrEqual(2);
+    // las fuentes que fallan salen marcadas
+    await waitFor(() => expect(screen.getAllByText('✘').length).toBeGreaterThan(0));
   });
 
-  it('excluir palabras oculta anuncios y la ficha se abre al pulsar uno', async () => {
+  it('al pulsar un anuncio abre la ficha con veredicto, desglose y negociación', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(await screen.findByPlaceholderText(/qué buscas/i), 'iphone 13');
+    await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
-    await waitFor(() => expect(screen.getByText('Funda iPhone 13')).toBeTruthy());
-    await user.type(screen.getByPlaceholderText(/excluir/i), 'funda');
-    expect(screen.queryByText('Funda iPhone 13')).toBeNull();
+    await waitFor(() => expect(screen.getByText('iPhone 13 128GB')).toBeTruthy());
     await user.click(screen.getByText('iPhone 13 128GB'));
-    expect(await screen.findByText('Abrir el anuncio')).toBeTruthy();
+    expect(await screen.findByText(/Cómo se calcula la nota/)).toBeTruthy();
+    expect(screen.getByText(/Veredicto/)).toBeTruthy();
+    expect(screen.getByText('Negociación')).toBeTruthy();
+    expect(screen.getByText(/Abrir el anuncio en/)).toBeTruthy();
   });
 });

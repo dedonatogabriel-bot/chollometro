@@ -85,7 +85,7 @@ describe('contrato: Milanuncios', () => {
       reservado: false,
       url: 'https://www.milanuncios.com/iphone/iphone-13-610599875.htm',
     });
-    expect(anuncios[0]!.fotos[0]).toMatch(/^https:\/\/images\.milanuncios\.com/);
+    expect(anuncios[0]!.fotos[0]).toBe('https://images.milanuncios.com/api/v1/ma-ad-media-pro/images/21bf?rule=hw1200');
     expect(anuncios[1]!.reservado).toBe(true);
   });
 });

@@ -22,6 +22,11 @@ export function urlBusquedaMilanuncios(consulta: string, f: Filtros = {}): strin
   );
 }
 
+/** El servidor de imágenes devuelve error sin ?rule=: hw1200 = grande, hw396_70 = miniatura. */
+export function reglaFoto(u: string): string {
+  return u.includes('?') ? u : `${u}?rule=hw1200`;
+}
+
 export function propsMilanuncios(html: string): Record<string, unknown> {
   const m = html.match(/__INITIAL_PROPS__\s*=\s*JSON\.parse\(("(?:[^"\\]|\\.)*")\)/);
   if (!m) {
@@ -56,7 +61,7 @@ export function parseMilanuncios(html: string): { anuncios: Anuncio[]; total?: n
         ubicacion: [ciudad, prov !== ciudad ? prov : undefined].filter(Boolean).join(', ') || undefined,
         estado: estadoDesdeTexto(estadoTexto),
         estadoTexto,
-        fotos: ((Array.isArray(a.images) ? a.images : []) as string[]).map((u) => conHttps(u)!).filter(Boolean),
+        fotos: ((Array.isArray(a.images) ? a.images : []) as string[]).map((u) => conHttps(u)!).filter(Boolean).map(reglaFoto),
         vendedor: { id: str(a.userId), profesional: a.sellerType === 'professional' },
         publicado: fecha(a.publishDate),
         actualizado: fecha(a.updateDate),
