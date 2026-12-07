@@ -102,8 +102,8 @@ export function BarraBusqueda(p: Props) {
           <>
             <FiltrosPC f={p.f} onF={p.onF} fuentes={p.fuentes} onFuentes={p.onFuentes} />
             <div className="flex-1" />
-            <CampoOrden f={p.f} onF={p.onF} className="w-40 shrink-0" />
-            <Segmentado etiqueta="Vista" opciones={[['lista', 'Lista'], ['mercado', 'Mercado']]} valor={p.vista === 'tabla' ? 'tabla' : p.vista} onCambiar={p.onVista} />
+            <CampoOrden f={p.f} onF={p.onF} className="w-32 shrink-0" />
+            <Segmentado etiqueta="Vista" opciones={[['lista', 'Lista'], ['tabla', 'Tabla'], ['mercado', 'Mercado']]} valor={p.vista} onCambiar={p.onVista} />
           </>
         )}
       </div>

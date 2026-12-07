@@ -1,5 +1,5 @@
 import { analizar, buscarEnTodas, FUENTES, juntarAnuncios } from '@chollometro/core';
-import type { BusquedaGuardada, DetalleAnuncio, Filtros, FuenteId, ResultadoFuente } from '@chollometro/core';
+import type { Analizado, BusquedaGuardada, DetalleAnuncio, Marca, Filtros, FuenteId, ResultadoFuente } from '@chollometro/core';
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustes } from './ajustes';
@@ -13,6 +13,9 @@ import { Guardadas } from './componentes/Guardadas';
 import { Hoja } from './componentes/Hoja';
 import { Fila, FilaEsqueleto } from './componentes/Fila';
 import { FranjaMercado, Mercado } from './componentes/Mercado';
+import { Comparar, Tabla } from './componentes/Tabla';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { Inicio, SinResultados } from './componentes/Estados';
 import { Navegacion, type Seccion } from './componentes/Navegacion';
 import { resultadosDemo } from './demo';
@@ -53,6 +56,11 @@ export function App() {
   const [revisando, setRevisando] = useState(false);
   const [aviso, setAviso] = useState('');
   const vista = aj.vista;
+  const [comparar, setComparar] = useState<string[]>([]);
+  const [hojaComparar, setHojaComparar] = useState(false);
+  const [toast, setToast] = useState<{ texto: string; deshacer: () => void }>();
+  const toastT = useRef<number | undefined>(undefined);
+  const scrollLista = useRef(0);
   useEffect(() => { if (plat) void guardarClaves(plat, { ebayClientId: aj.ebayClientId, ebayClientSecret: aj.ebayClientSecret }); }, [plat, aj.ebayClientId, aj.ebayClientSecret]);
   const pendientes = gd.estado.busquedas.reduce((n, b) => n + (b.pendientes?.length ?? 0), 0);
   const yaGuardada = gd.estado.busquedas.some((b) => b.consulta.trim().toLowerCase() === consulta.trim().toLowerCase());
@@ -207,6 +215,72 @@ export function App() {
     try { await plat.revisarAhora(); await gd.recargar(); } finally { setRevisando(false); }
   };
 
+  // Deslizar / X: marca con «Deshacer» durante 5 s.
+  const marcarDeshacer = (a: Analizado, e: Marca['e'], texto: string) => {
+    const antes = marcas?.[a.anuncio.id]?.e ?? 'ninguna';
+    void gd.marcar(a, e);
+    window.clearTimeout(toastT.current);
+    setToast({ texto, deshacer: () => { void gd.marcar(a, antes); setToast(undefined); } });
+    toastT.current = window.setTimeout(() => setToast(undefined), 5000);
+  };
+
+  const fichaMovilAhora = !escritorio && seccion === 'buscar' && !!selId;
+  // Historial: «atrás» cierra la ficha o la sección, no la app.
+  useEffect(() => {
+    if (!fichaMovilAhora) return;
+    history.pushState({ ficha: 1 }, '');
+    const atras = () => setSelId(undefined);
+    window.addEventListener('popstate', atras, { once: true });
+    return () => window.removeEventListener('popstate', atras);
+  }, [fichaMovilAhora]);
+  useEffect(() => {
+    if (seccion === 'buscar') return;
+    history.pushState({ seccion }, '');
+    const atras = () => setSeccion('buscar');
+    window.addEventListener('popstate', atras, { once: true });
+    return () => window.removeEventListener('popstate', atras);
+  }, [seccion]);
+  // Botón «atrás» de Android.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const h = CapApp.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else void CapApp.exitApp(); });
+    return () => void h.then((x) => x.remove());
+  }, []);
+  // Conserva el scroll de la lista al volver de la ficha en móvil.
+  useEffect(() => {
+    if (fichaMovilAhora) return;
+    const l = document.querySelector('[data-lista]');
+    if (l && scrollLista.current) requestAnimationFrame(() => { l.scrollTop = scrollLista.current; });
+  }, [fichaMovilAhora]);
+
+  // Atajos de teclado (PC): / buscar · ↑ ↓ moverse · Enter abrir anuncio · F favorito · X descartar · Esc cerrar
+  useEffect(() => {
+    if (!escritorio || seccion !== 'buscar') return;
+    const t = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const escribiendo = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') { if (escribiendo) el.blur(); else setSelId(undefined); return; }
+      if (escribiendo || document.querySelector('[role=dialog]')) return;
+      const i = lista.findIndex((a) => a.anuncio.id === selId);
+      const ir = (j: number) => {
+        const a = lista[Math.max(0, Math.min(lista.length - 1, j))];
+        if (!a) return;
+        setSelId(a.anuncio.id);
+        gd.verVisto(a.anuncio.id);
+        document.getElementById(`fila-${a.anuncio.id}`)?.scrollIntoView({ block: 'nearest' });
+      };
+      if (e.key === '/') { e.preventDefault(); document.querySelector<HTMLInputElement>('input[placeholder^="¿Qué chollo"]')?.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); ir(i + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); ir(i < 0 ? 0 : i - 1); }
+      else if (e.key === 'Enter' && i >= 0) plat?.abrir(lista[i]!.anuncio.url);
+      else if ((e.key === 'f' || e.key === 'F') && i >= 0) { const a = lista[i]!; marcarDeshacer(a, marcas?.[a.anuncio.id]?.e === 'fav' ? 'ninguna' : 'fav', 'Favorito actualizado'); }
+      else if ((e.key === 'x' || e.key === 'X') && i >= 0) { const a = lista[i]!; marcarDeshacer(a, 'descartado', 'Descartado'); ir(i); }
+    };
+    window.addEventListener('keydown', t);
+    return () => window.removeEventListener('keydown', t);
+  });
+
   if (!plat) return <div className="grid h-full place-items-center text-tenue">Cargando…</div>;
 
   const noche = temaEfectivo(aj.tema) === 'noche';
@@ -248,8 +322,20 @@ export function App() {
       )}
       <div className="min-h-0 flex-1 overflow-y-auto" data-lista>
         {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <FilaEsqueleto key={i} escritorio={escritorio} />)}
-        {lista.map((a) => (
-          <Fila key={a.anuncio.id} id={`fila-${a.anuncio.id}`} a={a} nube={nube} grupo={analisis.grupos[a.grupo]} escritorio={escritorio} activa={sel?.anuncio.id === a.anuncio.id} marca={marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => marcar(a, e)} onClick={() => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
+        {escritorio && vista === 'tabla' && lista.length > 0 && (
+          <>
+            <Tabla compacta={!!sel} lista={lista} selId={sel?.anuncio.id} marcas={marcas} comparar={comparar} onComparar={(id) => setComparar((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(0, 3)))} onElegir={(a) => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
+            {comparar.length > 0 && (
+              <div className="sticky bottom-0 flex items-center gap-2 border-t border-borde bg-panel p-2">
+                <span className="text-[13px] text-tenue">{comparar.length} de 3 seleccionados</span>
+                <button className="ml-auto min-h-11 rounded-[10px] bg-tinta px-4 text-[13px] font-bold text-sobretinta disabled:opacity-40" disabled={comparar.length < 2} onClick={() => setHojaComparar(true)}>Comparar</button>
+                <button className="min-h-11 rounded-[10px] border border-borde px-3 text-[13px]" onClick={() => setComparar([])}>Limpiar</button>
+              </div>
+            )}
+          </>
+        )}
+        {!(escritorio && vista === 'tabla') && lista.map((a) => (
+          <Fila key={a.anuncio.id} id={`fila-${a.anuncio.id}`} a={a} nube={nube} grupo={analisis.grupos[a.grupo]} escritorio={escritorio} activa={sel?.anuncio.id === a.anuncio.id} marca={marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => marcar(a, e)} onDeslizar={(d) => (d === 'izq' ? marcarDeshacer(a, 'descartado', 'Descartado') : marcarDeshacer(a, 'fav', 'Guardado en favoritos'))} onClick={() => { scrollLista.current = document.querySelector('[data-lista]')?.scrollTop ?? 0; setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
         ))}
         {!buscando && total != null && lista.length === 0 && <SinResultados hayFiltros={nFiltros > 0 || corte !== 'todos' || !!rango} onQuitar={() => { setF(FILTROS_VACIOS); setCorte('todos'); setRango(undefined); setGrupoSel('todos'); }} />}
         {!buscando && total != null && lista.length > 0 && (
@@ -264,7 +350,7 @@ export function App() {
   );
 
   const detalle = sel ? (
-    <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
+    <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => (escritorio ? setSelId(undefined) : history.back())} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
   ) : nube ? (
     <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => setSelId(a.anuncio.id)} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
   ) : (
@@ -285,8 +371,8 @@ export function App() {
       <main className="flex min-h-0 min-w-0 flex-1">
         {escritorio ? (
           <>
-            {vista !== 'mercado' && <div className="flex min-h-0 shrink-0 flex-col border-r border-borde" style={{ width: anchoLista }}>{columnaLista}</div>}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{detalle}</div>
+            {vista !== 'mercado' && <div className={`flex min-h-0 flex-col ${vista === 'tabla' && !sel ? 'min-w-0 flex-1' : 'shrink-0 border-r border-borde'}`} style={vista === 'tabla' && !sel ? undefined : { width: vista === 'tabla' ? 620 : anchoLista }}>{columnaLista}</div>}
+            {!(vista === 'tabla' && !sel) && <div className="flex min-h-0 min-w-0 flex-1 flex-col">{detalle}</div>}
           </>
         ) : (
           columnaLista
@@ -296,6 +382,13 @@ export function App() {
         <Hoja abierta={hojaMercado} onCerrar={() => setHojaMercado(false)} titulo="Mercado">
           <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => { setHojaMercado(false); setSelId(a.anuncio.id); }} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
         </Hoja>
+      )}
+      <Comparar abierta={hojaComparar} items={lista.filter((a) => comparar.includes(a.anuncio.id))} onCerrar={() => setHojaComparar(false)} onAbrir={(a) => { setHojaComparar(false); setSelId(a.anuncio.id); }} />
+      {toast && (
+        <div role="status" className="pie-seguro fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-[12px] bg-tinta px-4 py-2 text-[13px] font-semibold text-sobretinta shadow-lg md:bottom-6">
+          <span className="flex-1">{toast.texto}</span>
+          <button className="min-h-11 font-bold underline" onClick={toast.deshacer}>Deshacer</button>
+        </div>
       )}
       <Hoja abierta={hojaFiltros && !escritorio} onCerrar={() => setHojaFiltros(false)} titulo="Filtros">
         <FiltrosMovil f={f} onF={onF} fuentes={aj.fuentes} onFuentes={(fu) => setAj({ fuentes: fu })} />

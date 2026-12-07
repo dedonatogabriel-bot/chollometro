@@ -1,5 +1,6 @@
 import type { Analizado, Marca, Nube } from '@chollometro/core';
 import { Heart, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { euros, hace, miniatura, NIVEL, nivelDe, NOMBRE_ESTADO } from '../formato';
 import { Nota } from './Nota';
 import { Foto } from './Pieza';
@@ -18,12 +19,17 @@ interface Props {
   visto?: boolean;
   onClick: () => void;
   onMarcar?: (e: Marca['e']) => void;
+  /** Gestos en móvil: izquierda = descartar, derecha = favorito (la App muestra «Deshacer»). */
+  onDeslizar?: (dir: 'izq' | 'der') => void;
   /** Para el atajo de teclado (↑ ↓) y el desplazamiento a la fila activa. */
   id?: string;
 }
 
 /** Una fila de resultados: foto, título + nota, precio total + % vs mediana, regla de mercado y metadatos. Sin tarjeta: solo una línea de 1 px. */
-export function Fila({ a, nube, grupo, activa, escritorio, marca, visto, onClick, onMarcar, id }: Props) {
+export function Fila({ a, nube, grupo, activa, escritorio, marca, visto, onClick, onMarcar, onDeslizar, id }: Props) {
+  const x0 = useRef<{ x: number; y: number } | undefined>(undefined);
+  const [dx, setDx] = useState(0);
+  const arrastro = useRef(false);
   const x = a.anuncio;
   const nivel = nivelDe(a);
   const color = NIVEL[nivel].color;
@@ -33,7 +39,20 @@ export function Fila({ a, nube, grupo, activa, escritorio, marca, visto, onClick
     ? [NOMBRE_ESTADO[x.estado], bateria != null ? `Batería ${bateria} %` : '']
     : [bateria != null ? `Batería ${bateria} %` : ''];
   return (
-    <div id={id} data-fila className={`group relative border-b border-borde ${activa ? 'bg-panel2 outline outline-2 -outline-offset-2 outline-texto' : 'hover:bg-panel2/50'}`}>
+    <div
+      id={id}
+      data-fila
+      style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+      onPointerDown={onDeslizar && !escritorio ? (e) => { x0.current = { x: e.clientX, y: e.clientY }; arrastro.current = false; } : undefined}
+      onPointerMove={onDeslizar && !escritorio ? (e) => {
+        if (!x0.current) return;
+        const mx = e.clientX - x0.current.x;
+        if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(e.clientY - x0.current.y) * 1.5) { arrastro.current = true; setDx(Math.max(-120, Math.min(120, mx))); }
+      } : undefined}
+      onPointerUp={onDeslizar && !escritorio ? () => { if (arrastro.current && Math.abs(dx) >= 80) onDeslizar(dx < 0 ? 'izq' : 'der'); x0.current = undefined; setDx(0); } : undefined}
+      onPointerCancel={onDeslizar && !escritorio ? () => { x0.current = undefined; setDx(0); } : undefined}
+      onClickCapture={(e) => { if (arrastro.current) { e.stopPropagation(); e.preventDefault(); arrastro.current = false; } }}
+      className={`group relative touch-pan-y border-b border-borde ${activa ? 'bg-panel2 outline outline-2 -outline-offset-2 outline-texto' : 'hover:bg-panel2/50'}`}>
       <button type="button" onClick={onClick} aria-current={activa || undefined} className={`flex w-full gap-3 px-3.5 py-3 text-left ${escritorio ? '' : 'pr-3'}`}>
         <div className="relative shrink-0">
           <Foto src={x.fotos[0] ? miniatura(x.fotos[0]) : undefined} className={`h-[104px] rounded-[10px] ${escritorio ? 'w-[88px]' : 'w-20'}`} />
