@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, ExternalLink, X } fr
 import { euros, hace, nivelDe, NOMBRE_ESTADO, NOMBRE_FUENTE, veredicto } from '../formato';
 import { Nota } from './Nota';
 import { NubePrecios } from './NubePrecios';
+import { useEscritorio } from '../useEscritorio';
 import { Foto, Fuente, Insignia } from './Pieza';
 import { ReglaMercado } from './ReglaMercado';
 
@@ -70,6 +71,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
   const mismoGrupo = todos.filter((t) => t.grupo === a.grupo);
   const pesos = PESOS[perfil];
 
+  const pc = useEscritorio();
   const [verMas, setVerMas] = useState(false);
   const nv = nivelDe(a);
   const vd = veredicto(a, nube);
@@ -142,7 +144,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
                 )}
               </div>
             )}
-            <div className="hidden md:block">{abrir}</div>
+            {pc && abrir}
           </div>
         </div>
 
@@ -222,14 +224,14 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
         </div>
       </div>
 
-      <div className="pie-seguro fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borde bg-panel p-2 md:hidden">
+      {!pc && <div className="pie-seguro fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borde bg-panel p-2 md:hidden">
         {oferta.negociable && (
           <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm font-semibold" onClick={copiar}>
             {copiado ? <Check size={15} /> : <Copy size={15} />}{copiado ? 'Copiado' : 'Copiar mensaje'}
           </button>
         )}
         <div className="min-w-0 flex-1">{abrir}</div>
-      </div>
+      </div>}
     </section>
   );
 }
