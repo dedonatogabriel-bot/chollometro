@@ -209,19 +209,19 @@ export function App() {
   return (
     <div className="mx-auto flex h-dvh max-w-[1600px] flex-col">
       <header className="space-y-2 px-3 pb-2 pt-3 md:px-5">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
           <div className="flex shrink-0 items-center gap-2">
             <div className="grid size-8 place-items-center rounded-xl bg-acento font-black text-black">€</div>
             <h1 className="hidden text-lg font-extrabold tracking-tight sm:block">Chollómetro</h1>
           </div>
-          <form className="flex min-w-0 flex-1 gap-2 md:max-w-3xl" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
+          <form className="order-last flex min-w-0 basis-full gap-2 md:order-none md:flex-1 md:basis-auto md:max-w-3xl" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" size={18} />
               <input className="w-full rounded-2xl border border-borde bg-panel py-2.5 pl-10 pr-3 text-base outline-none transition focus:border-acento/70 focus:ring-4 focus:ring-acento/10" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
             </div>
             <button aria-label="Buscar" className="grid shrink-0 place-items-center rounded-2xl bg-acento px-3 font-bold text-black transition hover:brightness-110 active:scale-95 md:px-5"><Search size={20} className="md:hidden" /><span className="hidden md:inline">Buscar</span></button>
           </form>
-          <span className="hidden flex-1 md:block" />
+          <span className="flex-1 md:block" />
           <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-white/5 md:hidden ${filtros ? 'text-acento' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
           {total != null && !buscando && lista.length > 0 && !yaGuardada && (
             <button aria-label="Guardar búsqueda" title="Guardar búsqueda: la reviso cada hora y te aviso" className="rounded-xl p-2 text-acento hover:bg-white/5" onClick={() => void guardarBusqueda()}><BookmarkPlus size={20} /></button>
