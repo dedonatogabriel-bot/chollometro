@@ -10,7 +10,8 @@ aparece un chollo en una búsqueda guardada.
   GitHub Actions en [Releases](../../releases), y los datos se sincronizan con un repo privado.
 - **Coste 0 €.**
 
-> Estado: **Fase 2 (puntuación y nube de precios)**. Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
+> Estado: fases 0 a 7 hechas (búsqueda al momento, puntuación, búsquedas guardadas con avisos, sincronización,
+> respaldo en Actions, favoritos/historial, monitorización). Ver [docs/plan.md](docs/plan.md) y [docs/fuentes.md](docs/fuentes.md).
 
 ## Arquitectura
 
@@ -24,9 +25,22 @@ android/     Proyecto Capacitor. android/nativo es el proyecto Gradle.
              - Plugin propio `Navegador` (NavegadorPlugin.java): WebView oculto para webs que exigen JS o detectan bots.
 extension/   Extensión MV3. El service worker hace las peticiones con host_permissions; para webs protegidas
              abre una pestaña en segundo plano, extrae el HTML y la cierra.
-respaldo/    Scripts para GitHub Actions (diagnóstico diario; luego la revisión horaria de respaldo).
+respaldo/    Scripts para GitHub Actions: diagnóstico diario, revisión horaria de respaldo (revisar.ts, avisa por ntfy)
+             y latido semanal (latido.ts).
 .github/     CI, diagnóstico de fuentes, firma del APK y Releases.
 ```
+
+### Búsquedas guardadas, avisos y sincronización
+
+- `core/src/guardadas.ts`: modelo, revisión (`revisarTodas`), avisos agrupados sin repetidos, horas de silencio,
+  favoritos/descartados/vistos, historial de precios, bajadas de precio y salud de cada fuente.
+- **Revisión automática cada hora** (solo HTTP, sin abrir pestañas ni WebViews por sorpresa):
+  extensión → `chrome.alarms` en el service worker; Android → `RevisionWorker` (WorkManager) que carga
+  `ui/dist/bg.js` (el mismo núcleo) en un WebView sin pantalla; servidor → workflow `revisar.yml`.
+- **Sincronización** (`core/src/sync.ts`): `datos.json` en el repo privado `chollometro-datos`, por la API de
+  contenidos de GitHub con control de versión (sha). La fusión es simétrica: unión de búsquedas, gana la edición más
+  reciente, los borrados se recuerdan y los anuncios ya avisados se unen, así ningún aparato repite avisos.
+- **Avisos push de respaldo:** [ntfy.sh](https://ntfy.sh) (gratis y sin cuenta); el tema secreto es un secreto de GitHub.
 
 Cada fuente implementa la misma interfaz (`core/src/tipos.ts`):
 
@@ -71,8 +85,25 @@ Nada se compila en local; basta con una cuenta de GitHub.
    - Si ya existía `android/firma.jks.enc`, consérvalo: cambiar la firma obliga a desinstalar la app.
 3. **eBay (opcional):** secretos `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` (keyset de producción de
    [developer.ebay.com](https://developer.ebay.com/my/keys)).
-4. **Publicar:** crea una etiqueta `vX.Y.Z` en `main`. El workflow **Release** prueba, compila, firma y publica
-   el APK y el zip de la extensión.
+4. **Sincronización y respaldo (opcional, recomendable):**
+   - Crea un repo **privado** `chollometro-datos` (vacío).
+   - Crea un token fine-grained (Settings → Developer settings → Fine-grained tokens) solo sobre ese repo con
+     **Contents: Read and write**. Pégalo en la app: Ajustes → Sincronización entre aparatos (en cada aparato).
+   - Para el respaldo horario: instala la app ntfy, suscríbete a un tema largo e inventado y crea los secretos
+     `DATOS_TOKEN` (el mismo token) y `NTFY_TOPIC` (ese tema).
+5. **Publicar:** ejecuta el workflow **Release** (Actions → Run workflow, con el número de versión `X.Y.Z`):
+   prueba, compila, firma, crea la etiqueta y publica el APK y el zip de la extensión.
+
+### Workflows
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `ci.yml` | cada push | tests, tipos, builds y arranque del APK en un emulador |
+| `release.yml` | a mano | APK firmado + zip de la extensión en Releases |
+| `diagnostico.yml` | diario | prueba real de las fuentes desde servidor; si falla, correo y aviso ntfy |
+| `revisar.yml` | cada hora | revisa tus búsquedas guardadas desde servidor (Wallapop, Vinted, eBay) |
+| `latido.yml` | lunes | «sigo vivo» por ntfy y reactiva los workflows programados (GitHub los apaga a los 60 días sin actividad) |
+| `crear-firma.yml` | una vez | crea la clave de firma cifrada |
 
 ### Desarrollo
 
@@ -92,6 +123,10 @@ El repo es público: **ninguna clave va en el código**. O son secretos de GitHu
 |---|---|
 | `ANDROID_KEYSTORE_PASSWORD` | Descifrar `android/firma.jks.enc` y firmar el APK |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | API Browse de eBay en el diagnóstico y el respaldo |
+| `DATOS_TOKEN` | Token de `chollometro-datos` para la revisión de respaldo |
+| `NTFY_TOPIC` | Tema secreto de ntfy para los avisos push del servidor |
+
+Pegados en la app (nunca en el repo): token de sincronización y claves de eBay, en Ajustes de cada aparato.
 
 ## Uso respetuoso
 
