@@ -1,81 +1,74 @@
-import { analizar, buscarEnTodas, FUENTES, juntarAnuncios, vaciarCache } from '@chollometro/core';
-import type { Analizado, BusquedaGuardada, DetalleAnuncio, Etiqueta, Filtros, FuenteId, Perfil, ResultadoFuente } from '@chollometro/core';
+import { analizar, buscarEnTodas, FUENTES, juntarAnuncios } from '@chollometro/core';
+import type { Analizado, BusquedaGuardada, DetalleAnuncio, Marca, Filtros, FuenteId, ResultadoFuente } from '@chollometro/core';
+import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustes } from './ajustes';
+import { Ajustes } from './componentes/Ajustes';
+import { BarraBusqueda, type Vista } from './componentes/BarraBusqueda';
 import { EstadoFuentes } from './componentes/EstadoFuentes';
-import { Activity, BookmarkPlus, Bookmark, RefreshCw, Search, Settings, SlidersHorizontal } from 'lucide-react';
-import { Guardadas } from './componentes/Guardadas';
-import { guardarClaves, useGuardadas } from './guardadas';
+import { Favoritos } from './componentes/Favoritos';
+import { FiltrosMovil } from './componentes/Filtros';
 import { Ficha } from './componentes/Ficha';
-import { Mercado } from './componentes/Mercado';
-import { Tarjeta } from './componentes/Tarjeta';
-import { COLOR_FUENTE, euros, hace, NOMBRE_FUENTE } from './formato';
+import { Guardadas } from './componentes/Guardadas';
+import { Hoja } from './componentes/Hoja';
+import { Fila, FilaEsqueleto } from './componentes/Fila';
+import { FranjaMercado, Mercado } from './componentes/Mercado';
+import { Comparar, Tabla } from './componentes/Tabla';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { Inicio, SinResultados } from './componentes/Estados';
+import { Navegacion, type Seccion } from './componentes/Navegacion';
 import { resultadosDemo } from './demo';
+import { etiquetasExcluir, FILTROS_VACIOS, type Corte, type EstadoFiltros } from './filtros';
+import { euros, NOMBRE_FUENTE } from './formato';
+import { guardarClaves, useGuardadas } from './guardadas';
 import { detectarPlataforma } from './plataformas/detectar';
 import type { Plataforma } from './plataformas/tipos';
+import { temaEfectivo } from './tema';
+import { useAncho, useEscritorio } from './useEscritorio';
 
-type Orden = 'nota' | 'precio' | 'recientes';
-type Corte = 'todos' | 'buenos' | 'chollos' | 'favoritos';
 const REPO = 'dedonatogabriel-bot/chollometro';
 /** Si una web pide verificación («¿eres humano?»), abrirla en el navegador la resuelve y se guardan las cookies. */
 const SITIO: Partial<Record<string, string>> = { milanuncios: 'https://www.milanuncios.com/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/', vinted: 'https://www.vinted.es/' };
 
-const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-acento/60';
-
-function Dato({ titulo, valor, sub, color }: { titulo: string; valor: string; sub?: string; color?: string }) {
-  return (
-    <div className="min-w-[8.5rem] flex-1 rounded-2xl border border-borde bg-panel px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-tenue">{titulo}</div>
-      <div className="text-xl font-extrabold tabular-nums" style={{ color }}>{valor}</div>
-      {sub && <div className="truncate text-[11px] text-tenue">{sub}</div>}
-    </div>
-  );
-}
-
 export function App() {
+  const escritorio = useEscritorio();
+  const ancho = useAncho();
   const [plat, setPlat] = useState<Plataforma>();
   const [aj, setAj] = useAjustes();
   const [consulta, setConsulta] = useState(aj.ultimaBusqueda);
-  const [min, setMin] = useState('');
-  const [max, setMax] = useState('');
-  const [orden, setOrden] = useState<Orden>('nota');
+  const [f, setF] = useState<EstadoFiltros>(FILTROS_VACIOS);
+  const onF = (c: Partial<EstadoFiltros>) => setF((x) => ({ ...x, ...c }));
+  const { min, max, excluir, perfil, orden, ocultarRiesgo } = f;
   const [corte, setCorte] = useState<Corte>('todos');
-  const [perfil, setPerfil] = useState<Perfil>('tecnologia');
-  const [ocultarRiesgo, setOcultarRiesgo] = useState(false);
-  const [excluir, setExcluir] = useState('');
   const [resultados, setResultados] = useState<Record<string, ResultadoFuente>>({});
   const [buscando, setBuscando] = useState(false);
   const [buscado, setBuscado] = useState('');
-  const [primero, setPrimero] = useState<number>();
   const [total, setTotal] = useState<number>();
   const [selId, setSelId] = useState<string>();
-  const [filtros, setFiltros] = useState(false);
-  const [panel, setPanel] = useState<'' | 'fuentes' | 'ajustes' | 'guardadas'>('');
+  const [grupoSel, setGrupoSel] = useState('todos');
+  const [rango, setRango] = useState<[number, number]>();
+  const [hojaMercado, setHojaMercado] = useState(false);
+  const [seccion, setSeccion] = useState<Seccion>('buscar');
+  const [hojaFiltros, setHojaFiltros] = useState(false);
   const [nueva, setNueva] = useState<{ v: string; url: string }>();
   const gd = useGuardadas(plat);
   const [revisando, setRevisando] = useState(false);
   const [aviso, setAviso] = useState('');
+  const vista = aj.vista;
+  const [comparar, setComparar] = useState<string[]>([]);
+  const [hojaComparar, setHojaComparar] = useState(false);
+  const [toast, setToast] = useState<{ texto: string; deshacer: () => void }>();
+  const toastT = useRef<number | undefined>(undefined);
+  const scrollLista = useRef(0);
   useEffect(() => { if (plat) void guardarClaves(plat, { ebayClientId: aj.ebayClientId, ebayClientSecret: aj.ebayClientSecret }); }, [plat, aj.ebayClientId, aj.ebayClientSecret]);
   const pendientes = gd.estado.busquedas.reduce((n, b) => n + (b.pendientes?.length ?? 0), 0);
   const yaGuardada = gd.estado.busquedas.some((b) => b.consulta.trim().toLowerCase() === consulta.trim().toLowerCase());
-  const guardarBusqueda = async () => {
-    const q = (buscado || consulta).trim();
-    if (!q) return;
-    const f: Filtros = { ...(min ? { precioMin: parseFloat(min) } : {}), ...(max ? { precioMax: parseFloat(max) } : {}) };
-    await gd.guardar({ consulta: q, filtros: f, perfil, fuentes: FUENTES.filter((x) => aj.fuentes[x.id]).map((x) => x.id), precioObjetivo: nube ? Math.round(nube.p25) : undefined });
-    setAviso(`Guardada. Aviso si sale algo por ${nube ? euros(Math.round(nube.p25)) : 'debajo de tu precio'} o un chollo; puedes cambiarlo en ★.`);
-    setPanel('guardadas');
-  };
-  const revisarYa = async () => {
-    if (!plat?.revisarAhora) return;
-    setRevisando(true);
-    try { await plat.revisarAhora(); await gd.recargar(); } finally { setRevisando(false); }
-  };
   const idBusqueda = useRef(0);
 
   useEffect(() => void detectarPlataforma().then(setPlat), []);
 
-  // ?demo → datos de ejemplo sin red (para ver y probar la interfaz). ?demo&sel=N abre la ficha N.
+  // ?demo → datos de ejemplo sin red (para ver y probar la interfaz). ?demo&sel=ID abre la ficha de ese anuncio.
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (!q.has('demo')) return;
@@ -83,7 +76,6 @@ export function App() {
     setResultados(Object.fromEntries(rs.map((r) => [r.fuente, r])));
     setConsulta('iphone 13');
     setBuscado('iphone 13');
-    setPrimero(260);
     setTotal(3100);
     if (q.get('sel')) setTimeout(() => setSelId(q.get('sel')!), 50);
   }, []);
@@ -112,16 +104,18 @@ export function App() {
       const q = consulta.trim();
       if (!q || !ctx || !plat) return;
       const id = ++idBusqueda.current;
+      setSeccion('buscar');
       setBuscando(true);
       setBuscado(q);
       setResultados({});
       setSelId(undefined);
-      setPrimero(undefined);
+      setGrupoSel('todos');
+      setRango(undefined);
       setTotal(undefined);
       setAj({ ultimaBusqueda: q });
       const t0 = performance.now();
       const filtros: Filtros = { precioMin: min ? Number(min) : undefined, precioMax: max ? Number(max) : undefined };
-      const activas = (Object.keys(aj.fuentes) as FuenteId[]).filter((f) => aj.fuentes[f]);
+      const activas = (Object.keys(aj.fuentes) as FuenteId[]).filter((x) => aj.fuentes[x]);
       await buscarEnTodas(q, filtros, ctx, {
         fuentes: activas,
         plan: plat.plan,
@@ -129,7 +123,6 @@ export function App() {
         alResponder: (r) => {
           if (id !== idBusqueda.current) return;
           setResultados((x) => ({ ...x, [r.fuente]: r }));
-          setPrimero((p) => (p == null && r.ok && r.anuncios.length ? performance.now() - t0 : p));
         },
       });
       if (id === idBusqueda.current) {
@@ -146,25 +139,26 @@ export function App() {
   }, [lanzar]);
   const abrirGuardada = (b: BusquedaGuardada) => {
     setConsulta(b.consulta);
-    setMin(b.filtros.precioMin != null ? String(b.filtros.precioMin) : '');
-    setMax(b.filtros.precioMax != null ? String(b.filtros.precioMax) : '');
-    setPerfil(b.perfil);
-    setPanel('');
+    setF((x) => ({ ...x, min: b.filtros.precioMin != null ? String(b.filtros.precioMin) : '', max: b.filtros.precioMax != null ? String(b.filtros.precioMax) : '', perfil: b.perfil }));
+    setSeccion('buscar');
     setLanzar((n) => n + 1);
   };
 
   // El análisis se recalcula cada vez que llega una fuente, sin bloquear la lista.
   const analisis = useMemo(() => {
     const { anuncios, referencias } = juntarAnuncios(Object.values(resultados));
-    const palabras = excluir.toLowerCase().split(/[,\s]+/).filter(Boolean);
+    const palabras = etiquetasExcluir(excluir).map((p) => p.toLowerCase());
     const filtrados = anuncios.filter((a) => !palabras.some((p) => `${a.titulo} ${a.descripcion ?? ''}`.toLowerCase().includes(p)));
     return analizar(filtrados, buscado, { perfil, referencias });
   }, [resultados, buscado, perfil, excluir]);
 
+  const marcas = gd.estado.marcas;
   const lista = useMemo(() => {
     let l = analisis.analizados;
-    if (!verDescartados) l = l.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e !== 'descartado');
-    if (corte === 'favoritos') l = l.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e === 'fav');
+    if (grupoSel !== 'todos') l = l.filter((a) => a.grupo === grupoSel);
+    if (rango) l = l.filter((a) => a.coste >= rango[0] && a.coste <= rango[1]);
+    if (!verDescartados) l = l.filter((a) => marcas?.[a.anuncio.id]?.e !== 'descartado');
+    if (corte === 'favoritos') l = l.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
     if (corte === 'chollos') l = l.filter((a) => a.etiqueta === 'chollo');
     if (corte === 'buenos') l = l.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio');
@@ -172,7 +166,7 @@ export function App() {
     if (orden === 'precio') o.sort((a, b) => a.coste - b.coste);
     else if (orden === 'recientes') o.sort((a, b) => (b.anuncio.publicado ?? 0) - (a.anuncio.publicado ?? 0));
     return o;
-  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, gd.estado.marcas]);
+  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango]);
 
   const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
   // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
@@ -180,10 +174,10 @@ export function App() {
   useEffect(() => {
     const an = selBase?.anuncio;
     if (!an || !ctx || detalles[an.id]) return;
-    const f = FUENTES.find((x) => x.id === an.fuente);
-    if (!f?.detalle) return;
+    const fu = FUENTES.find((x) => x.id === an.fuente);
+    if (!fu?.detalle) return;
     setDetalles((d) => ({ ...d, [an.id]: 'cargando' }));
-    f.detalle(an, ctx).then(
+    fu.detalle(an, ctx).then(
       (r) => setDetalles((d) => ({ ...d, [an.id]: r })),
       () => setDetalles((d) => ({ ...d, [an.id]: 'error' })),
     );
@@ -192,166 +186,239 @@ export function App() {
   const sel = selBase && det && typeof det === 'object'
     ? { ...selBase, anuncio: { ...selBase.anuncio, fotos: det.fotos?.length ? det.fotos : selBase.anuncio.fotos, descripcion: det.descripcion ?? selBase.anuncio.descripcion } }
     : selBase;
-  const descartadosAqui = analisis.analizados.filter((a) => gd.estado.marcas?.[a.anuncio.id]?.e === 'descartado').length;
+  const descartadosAqui = analisis.analizados.filter((a) => marcas?.[a.anuncio.id]?.e === 'descartado').length;
   const cuentas = useMemo(() => {
-    const c: Record<Etiqueta, number> = { chollo: 0, buen_precio: 0, normal: 0, caro: 0 };
-    for (const a of analisis.analizados) c[a.etiqueta]++;
-    return c;
-  }, [analisis]);
-  const mejor = analisis.analizados.find((a) => !a.banderas.some((b) => b.grave));
+    const nBuenos = analisis.analizados.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio').length;
+    return {
+      todos: analisis.analizados.length,
+      buenos: nBuenos,
+      chollos: analisis.analizados.filter((a) => a.etiqueta === 'chollo').length,
+      favoritos: analisis.analizados.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav').length,
+    };
+  }, [analisis, marcas]);
   const nube = analisis.nube;
   const rs = Object.values(resultados);
   const fallos = rs.filter((r) => !(r.ok && r.anuncios.length) && aj.fuentes[r.fuente] && !r.error?.includes('faltan las claves'));
+  const nFiltros = (min || max ? 1 : 0) + (etiquetasExcluir(excluir).length ? 1 : 0) + (ocultarRiesgo ? 1 : 0) + (perfil !== 'tecnologia' ? 1 : 0) + (Object.values(aj.fuentes).some((v) => !v) ? 1 : 0);
+
+  const guardarBusqueda = async () => {
+    const q = (buscado || consulta).trim();
+    if (!q) return;
+    const filtros: Filtros = { ...(min ? { precioMin: parseFloat(min) } : {}), ...(max ? { precioMax: parseFloat(max) } : {}) };
+    await gd.guardar({ consulta: q, filtros, perfil, fuentes: FUENTES.filter((x) => aj.fuentes[x.id]).map((x) => x.id), precioObjetivo: nube ? Math.round(nube.p25) : undefined });
+    setAviso(`Guardada. Aviso si sale algo por ${nube ? euros(Math.round(nube.p25)) : 'debajo de tu precio'} o un chollo; puedes cambiar el precio aquí.`);
+    setSeccion('guardadas');
+  };
+  const revisarYa = async () => {
+    if (!plat?.revisarAhora) return;
+    setRevisando(true);
+    try { await plat.revisarAhora(); await gd.recargar(); } finally { setRevisando(false); }
+  };
+
+  // Deslizar / X: marca con «Deshacer» durante 5 s.
+  const marcarDeshacer = (a: Analizado, e: Marca['e'], texto: string) => {
+    const antes = marcas?.[a.anuncio.id]?.e ?? 'ninguna';
+    void gd.marcar(a, e);
+    window.clearTimeout(toastT.current);
+    setToast({ texto, deshacer: () => { void gd.marcar(a, antes); setToast(undefined); } });
+    toastT.current = window.setTimeout(() => setToast(undefined), 5000);
+  };
+
+  const fichaMovilAhora = !escritorio && seccion === 'buscar' && !!selId;
+  // Historial: «atrás» cierra la ficha o la sección, no la app.
+  useEffect(() => {
+    if (!fichaMovilAhora) return;
+    history.pushState({ ficha: 1 }, '');
+    const atras = () => setSelId(undefined);
+    window.addEventListener('popstate', atras, { once: true });
+    return () => window.removeEventListener('popstate', atras);
+  }, [fichaMovilAhora]);
+  useEffect(() => {
+    if (seccion === 'buscar') return;
+    history.pushState({ seccion }, '');
+    const atras = () => setSeccion('buscar');
+    window.addEventListener('popstate', atras, { once: true });
+    return () => window.removeEventListener('popstate', atras);
+  }, [seccion]);
+  // Botón «atrás» de Android.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const h = CapApp.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else void CapApp.exitApp(); });
+    return () => void h.then((x) => x.remove());
+  }, []);
+  // Conserva el scroll de la lista al volver de la ficha en móvil.
+  useEffect(() => {
+    if (fichaMovilAhora) return;
+    const l = document.querySelector('[data-lista]');
+    if (l && scrollLista.current) requestAnimationFrame(() => { l.scrollTop = scrollLista.current; });
+  }, [fichaMovilAhora]);
+
+  // Atajos de teclado (PC): / buscar · ↑ ↓ moverse · Enter abrir anuncio · F favorito · X descartar · Esc cerrar
+  useEffect(() => {
+    if (!escritorio || seccion !== 'buscar') return;
+    const t = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const escribiendo = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') { if (escribiendo) el.blur(); else setSelId(undefined); return; }
+      if (escribiendo || document.querySelector('[role=dialog]')) return;
+      const i = lista.findIndex((a) => a.anuncio.id === selId);
+      const ir = (j: number) => {
+        const a = lista[Math.max(0, Math.min(lista.length - 1, j))];
+        if (!a) return;
+        setSelId(a.anuncio.id);
+        gd.verVisto(a.anuncio.id);
+        document.getElementById(`fila-${a.anuncio.id}`)?.scrollIntoView({ block: 'nearest' });
+      };
+      if (e.key === '/') { e.preventDefault(); document.querySelector<HTMLInputElement>('input[placeholder^="¿Qué chollo"]')?.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); ir(i + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); ir(i < 0 ? 0 : i - 1); }
+      else if (e.key === 'Enter' && i >= 0) plat?.abrir(lista[i]!.anuncio.url);
+      else if ((e.key === 'f' || e.key === 'F') && i >= 0) { const a = lista[i]!; marcarDeshacer(a, marcas?.[a.anuncio.id]?.e === 'fav' ? 'ninguna' : 'fav', 'Favorito actualizado'); }
+      else if ((e.key === 'x' || e.key === 'X') && i >= 0) { const a = lista[i]!; marcarDeshacer(a, 'descartado', 'Descartado'); ir(i); }
+    };
+    window.addEventListener('keydown', t);
+    return () => window.removeEventListener('keydown', t);
+  });
 
   if (!plat) return <div className="grid h-full place-items-center text-tenue">Cargando…</div>;
 
-  const sinDatos = analisis.analizados.length === 0;
-  return (
-    <div className="mx-auto flex h-dvh max-w-[1600px] flex-col">
-      <header className="space-y-2 px-3 pb-2 pt-3 md:px-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="grid size-8 place-items-center rounded-xl bg-acento font-black text-black">€</div>
-            <h1 className="hidden text-lg font-extrabold tracking-tight sm:block">Chollómetro</h1>
-          </div>
-          <form className="order-last flex min-w-0 basis-full gap-2 md:order-none md:flex-1 md:basis-auto md:max-w-3xl" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" size={18} />
-              <input className="w-full rounded-2xl border border-borde bg-panel py-2.5 pl-10 pr-3 text-base outline-none transition focus:border-acento/70 focus:ring-4 focus:ring-acento/10" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
-            </div>
-            <button aria-label="Buscar" className="grid shrink-0 place-items-center rounded-2xl bg-acento px-3 font-bold text-black transition hover:brightness-110 active:scale-95 md:px-5"><Search size={20} className="md:hidden" /><span className="hidden md:inline">Buscar</span></button>
-          </form>
-          <span className="flex-1 md:block" />
-          <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-white/5 md:hidden ${filtros ? 'text-acento' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
-          {total != null && !buscando && lista.length > 0 && !yaGuardada && (
-            <button aria-label="Guardar búsqueda" title="Guardar búsqueda: la reviso cada hora y te aviso" className="rounded-xl p-2 text-acento hover:bg-white/5" onClick={() => void guardarBusqueda()}><BookmarkPlus size={20} /></button>
-          )}
-          <button aria-label="Búsquedas guardadas" className="relative rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => { setAviso(''); setPanel(panel === 'guardadas' ? '' : 'guardadas'); }}>
-            <Bookmark size={20} />
-            {pendientes > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-acento px-1 text-[10px] font-bold text-black">{pendientes}</span>}
-          </button>
-          <button aria-label="Estado de las fuentes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}><Activity size={20} /></button>
-          <button aria-label="Ajustes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}><Settings size={20} /></button>
-        </div>
-        {nueva && (
-          <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2 text-sm text-amber-200">
-            Hay una versión nueva ({nueva.v}). <button className="font-bold underline" onClick={() => plat.abrir(nueva.url)}>Descargarla</button>
-          </p>
-        )}
-        <div className={`${filtros ? 'flex' : 'hidden'} flex-wrap items-center gap-2 text-sm md:flex`}>
-          <input className={`${entrada} w-[4.5rem]`} inputMode="numeric" placeholder="Mín €" value={min} onChange={(e) => setMin(e.target.value)} />
-          <input className={`${entrada} w-[4.5rem]`} inputMode="numeric" placeholder="Máx €" value={max} onChange={(e) => setMax(e.target.value)} />
-          <input className={`${entrada} w-44`} placeholder="Excluir: roto, funda…" value={excluir} onChange={(e) => setExcluir(e.target.value)} />
-          <select className={entrada} value={perfil} onChange={(e) => setPerfil(e.target.value as Perfil)} title="Perfil de pesos"><option value="tecnologia">Perfil Tecnología</option><option value="general">Perfil General</option></select>
-          <select className={entrada} value={orden} onChange={(e) => setOrden(e.target.value as Orden)}><option value="nota">Mejor nota</option><option value="precio">Más baratos</option><option value="recientes">Más recientes</option></select>
-          <label className="flex items-center gap-1.5 text-tenue"><input type="checkbox" checked={ocultarRiesgo} onChange={(e) => setOcultarRiesgo(e.target.checked)} /> Ocultar riesgo</label>
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible">
-          {FUENTES.map((f) => {
-            const r = resultados[f.id];
-            const on = aj.fuentes[f.id];
-            const sinClaves = r?.error?.includes('faltan las claves');
-            const fallo = r && !(r.ok && r.anuncios.length) && !sinClaves;
-            return (
-              <button key={f.id} title={r?.error} onClick={() => (fallo && on ? setPanel('fuentes') : setAj({ fuentes: { ...aj.fuentes, [f.id]: !on } }))}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-borde bg-panel' : 'border-transparent text-tenue/50 line-through'} ${fallo && on ? 'border-malo/40 text-malo' : ''}`}>
-                <span className={`size-2 rounded-full ${buscando && on && !r ? 'animate-pulse' : ''}`} style={{ background: fallo ? '#fb7185' : COLOR_FUENTE[f.id], opacity: on ? 1 : 0.3 }} />
-                {NOMBRE_FUENTE[f.id]}
-                {r && on && <span className="text-tenue">{sinClaves ? 'sin claves' : r.ok && r.anuncios.length ? `${r.anuncios.length} · ${(r.ms / 1000).toFixed(1)}s` : '✘'}</span>}
-              </button>
-            );
-          })}
-          {total != null && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-[11px] text-tenue">1.º en {primero != null ? (primero / 1000).toFixed(2) : '—'} s · todo en {(total / 1000).toFixed(1)} s · v{__VERSION__}</span>}
-        </div>
-        {fallos.length > 0 && (
-          <div className="rounded-xl border border-malo/30 bg-malo/10 p-2 text-xs text-malo">
-            {fallos.map((r) => (
-              <p key={r.fuente}>
-                <strong>{NOMBRE_FUENTE[r.fuente]}</strong>: {r.ok ? 'respondió sin anuncios' : r.error}
-                {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon|verificación/i.test(r.error ?? '') && (
-                  <button className="ml-2 rounded bg-malo/20 px-1.5 py-0.5 font-semibold underline" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
-                )}
-              </p>
-            ))}
-            {!buscando && <button className="mt-1 rounded bg-malo/20 px-2 py-0.5 font-semibold" onClick={() => void buscar(true)}>Reintentar ahora</button>}
-          </div>
-        )}
-      </header>
+  const noche = temaEfectivo(aj.tema) === 'noche';
+  const abrirFuentes = () => setSeccion('fuentes');
+  const marcar = (a: Parameters<typeof gd.marcar>[0], e: Parameters<typeof gd.marcar>[1]) => void gd.marcar(a, e);
+  const fichaMovil = !escritorio && seccion === 'buscar' && !!sel;
 
-      {panel === 'guardadas' && (
-        <>
-          {aviso && <p className="mx-3 mb-2 rounded-xl border border-acento/30 bg-acento/10 p-2 text-sm md:mx-5">{aviso}</p>}
-          <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} onProbar={plat.probarAviso ? () => void plat.probarAviso!() : undefined} revisando={revisando} onCerrar={() => setPanel('')} />
-        </>
+  const banners = (
+    <>
+      {nueva && (
+        <p className="mx-4 mt-2 rounded-[10px] border border-borde bg-panel2 p-2.5 text-[13px] md:mx-5">
+          Hay una versión nueva ({nueva.v}). <button className="font-bold underline" onClick={() => plat.abrir(nueva.url)}>Descargarla</button>
+        </p>
       )}
-      {panel === 'fuentes' && <EstadoFuentes resultados={rs} plat={plat} ctx={ctx!} onCerrar={() => setPanel('')} />}
-      {panel === 'ajustes' && (
-        <section className="mx-3 mb-2 space-y-2 rounded-2xl border border-borde bg-panel p-3 text-sm md:mx-5">
-          <h2 className="font-semibold">Claves de eBay</h2>
-          <p className="text-tenue">Se guardan solo en este dispositivo. Nunca las pegues en un chat.</p>
-          <input className={`${entrada} w-full`} placeholder="Client ID (producción)" value={aj.ebayClientId} onChange={(e) => setAj({ ebayClientId: e.target.value.trim() })} autoComplete="off" spellCheck={false} />
-          <input className={`${entrada} w-full`} type="password" placeholder="Client Secret (producción)" value={aj.ebayClientSecret} onChange={(e) => setAj({ ebayClientSecret: e.target.value.trim() })} autoComplete="off" />
-          <button className={entrada} onClick={() => vaciarCache()}>Vaciar caché de búsquedas</button>
-          <h2 className="pt-2 font-semibold">Sincronización entre aparatos</h2>
-          <p className="text-tenue">Token de GitHub (Contents: lectura y escritura solo sobre <code>chollometro-datos</code>). Se guarda solo en este dispositivo; pégalo en cada aparato.</p>
-          <div className="flex gap-2">
-            <input className={`${entrada} min-w-0 flex-1`} type="password" placeholder="github_pat_…" defaultValue={gd.sync.token} onBlur={(e) => { if (e.target.value.trim() !== gd.sync.token) void gd.guardarToken(e.target.value); }} autoComplete="off" spellCheck={false} />
-            <button className={entrada} disabled={!gd.sync.token || gd.sincronizando} onClick={() => void gd.sincronizar()}>{gd.sincronizando ? 'Sincronizando…' : 'Sincronizar'}</button>
-          </div>
-          {gd.sync.token && (gd.sync.error ? <p className="text-malo">{gd.sync.error}</p> : gd.sync.ultimaSync ? <p className="text-bueno">Sincronizado {hace(gd.sync.ultimaSync)}</p> : null)}
-        </section>
+      {fallos.length > 0 && (
+        <div className="mx-4 mt-2 rounded-[10px] border border-riesgo/40 bg-riesgofondo p-3 text-[13px] text-riesgo md:mx-5">
+          {fallos.map((r) => (
+            <p key={r.fuente} className="mb-1">
+              <strong>{NOMBRE_FUENTE[r.fuente]}</strong> <span>✘</span> {r.ok ? 'respondió sin anuncios' : r.error}
+              {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon|verificación/i.test(r.error ?? '') && (
+                <button className="ml-2 min-h-8 rounded-[10px] bg-tinta px-3 font-semibold text-sobretinta" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
+              )}
+            </p>
+          ))}
+          {!buscando && <button className="mt-1 min-h-8 rounded-[10px] border border-riesgo/50 px-3 font-semibold" onClick={() => void buscar(true)}>Reintentar ahora</button>}
+        </div>
       )}
+    </>
+  );
 
-      <main className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-3 pb-3 md:grid-cols-[27rem_minmax(0,1fr)] md:px-5">
-        <div className={`min-h-0 min-w-0 flex-col ${sel ? 'hidden md:flex' : 'flex'}`}>
-          {nube && !sel && (
-            <div className="mb-2 flex gap-2 overflow-x-auto md:hidden">
-              <Dato titulo="Mediana" valor={euros(nube.p50)} sub={`${euros(nube.p25)}–${euros(nube.p75)}`} />
-              <Dato titulo="Chollos" valor={String(cuentas.chollo)} color="#22d3a0" sub={`${cuentas.buen_precio} buen precio`} />
-              {mejor && <Dato titulo="Mejor" valor={euros(mejor.coste)} color="#ff7a1a" sub={`nota ${mejor.nota}`} />}
-            </div>
-          )}
-          {analisis.analizados.length > 0 && (
-            <div className="mb-2 flex items-center gap-1.5 text-xs">
-              {([['todos', `Todos ${analisis.analizados.length}`], ['buenos', `Buenos ${cuentas.chollo + cuentas.buen_precio}`], ['chollos', `Chollos ${cuentas.chollo}`], ['favoritos', '♥ Favoritos']] as const).map(([k, t]) => (
-                <button key={k} onClick={() => setCorte(k)} className={`rounded-full px-3 py-1 font-semibold transition ${corte === k ? 'bg-acento text-black' : 'bg-panel text-tenue hover:text-texto'}`}>{t}</button>
-              ))}
-              <span className="ml-auto text-tenue">{lista.length} mostrados</span>
-              {descartadosAqui > 0 && <button className="text-tenue underline" onClick={() => setVerDescartados(!verDescartados)}>{verDescartados ? 'Ocultar' : `+${descartadosAqui} descartados`}</button>}
-            </div>
-          )}
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-            {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <div key={i} className="esqueleto h-28 rounded-2xl" />)}
-            {lista.map((a, i) => <Tarjeta key={a.anuncio.id} a={a} indice={i} activa={sel?.anuncio.id === a.anuncio.id} marca={gd.estado.marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => void gd.marcar(a, e)} onClick={() => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />)}
-            {!buscando && total != null && lista.length === 0 && (
-              <div className="rounded-2xl border border-borde bg-panel p-6 text-center text-tenue">
-                <p className="font-semibold text-texto">Sin resultados</p>
-                <p className="mt-1 text-sm">Prueba con otras palabras, quita filtros o revisa el estado de las fuentes.</p>
+  const columnaLista = (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {!escritorio && nube && !sel && <FranjaMercado analisis={analisis} onAbrir={() => setHojaMercado(true)} />}
+      {rango && (
+        <div className="flex items-center gap-2 border-b border-borde bg-panel2 px-3.5 py-2 text-[13px]">
+          <span className="font-semibold">Precio {euros(rango[0])}–{euros(rango[1])}</span>
+          <button className="ml-auto min-h-9 rounded-[10px] border border-borde bg-panel px-3 font-semibold" onClick={() => setRango(undefined)}>Quitar filtro de precio</button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto" data-lista>
+        {buscando && lista.length === 0 && Array.from({ length: 5 }, (_, i) => <FilaEsqueleto key={i} escritorio={escritorio} />)}
+        {escritorio && vista === 'tabla' && lista.length > 0 && (
+          <>
+            <Tabla compacta={!!sel} lista={lista} selId={sel?.anuncio.id} marcas={marcas} comparar={comparar} onComparar={(id) => setComparar((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(0, 3)))} onElegir={(a) => { setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
+            {comparar.length > 0 && (
+              <div className="sticky bottom-0 flex items-center gap-2 border-t border-borde bg-panel p-2">
+                <span className="text-[13px] text-tenue">{comparar.length} de 3 seleccionados</span>
+                <button className="ml-auto min-h-11 rounded-[10px] bg-tinta px-4 text-[13px] font-bold text-sobretinta disabled:opacity-40" disabled={comparar.length < 2} onClick={() => setHojaComparar(true)}>Comparar</button>
+                <button className="min-h-11 rounded-[10px] border border-borde px-3 text-[13px]" onClick={() => setComparar([])}>Limpiar</button>
               </div>
             )}
-            {!buscando && total != null && lista.length > 0 && (
-              <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2 text-sm text-tenue hover:text-texto" onClick={() => void buscar(true)}><RefreshCw size={14} /> Actualizar resultados</button>
-            )}
-            {sinDatos && !buscando && total == null && (
-              <div className="rounded-2xl border border-dashed border-borde p-8 text-center text-tenue">
-                <p className="text-lg font-bold text-texto">Busca algo y te digo si es un chollo</p>
-                <p className="mt-1 text-sm">Consulto {FUENTES.length} webs a la vez, limpio los anuncios que no son el producto, comparo precios y puntúo cada uno de 0 a 100.</p>
-              </div>
-            )}
+          </>
+        )}
+        {!(escritorio && vista === 'tabla') && lista.map((a) => (
+          <Fila key={a.anuncio.id} id={`fila-${a.anuncio.id}`} a={a} nube={nube} grupo={analisis.grupos[a.grupo]} escritorio={escritorio} activa={sel?.anuncio.id === a.anuncio.id} marca={marcas?.[a.anuncio.id]?.e} visto={!!gd.estado.vistos?.[a.anuncio.id]} onMarcar={(e) => marcar(a, e)} onDeslizar={(d) => (d === 'izq' ? marcarDeshacer(a, 'descartado', 'Descartado') : marcarDeshacer(a, 'fav', 'Guardado en favoritos'))} onClick={() => { scrollLista.current = document.querySelector('[data-lista]')?.scrollTop ?? 0; setSelId(a.anuncio.id); gd.verVisto(a.anuncio.id); }} />
+        ))}
+        {!buscando && total != null && lista.length === 0 && <SinResultados hayFiltros={nFiltros > 0 || corte !== 'todos' || !!rango} onQuitar={() => { setF(FILTROS_VACIOS); setCorte('todos'); setRango(undefined); setGrupoSel('todos'); }} />}
+        {!buscando && total != null && lista.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-3 p-3 text-[13px]">
+            {descartadosAqui > 0 && <button className="min-h-11 text-tenue underline" onClick={() => setVerDescartados(!verDescartados)}>{verDescartados ? 'Ocultar descartados' : `+${descartadosAqui} descartados`}</button>}
+            <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-borde px-4 text-tenue hover:text-texto" onClick={() => void buscar(true)}><RefreshCw size={14} /> Actualizar resultados</button>
           </div>
-        </div>
-        <div className={`min-h-0 min-w-0 flex-col ${sel ? 'flex' : 'hidden md:flex'}`}>
-          {sel ? (
-            <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => setSelId(undefined)} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
-          ) : nube ? (
-            <Mercado analisis={analisis} onElegir={(a) => setSelId(a.anuncio.id)} />
-          ) : (
-            <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-borde text-tenue">El análisis del mercado aparecerá aquí</div>
-          )}
-        </div>
+        )}
+        {total == null && !buscando && lista.length === 0 && <Inicio guardadas={gd.estado.busquedas} onAbrir={abrirGuardada} />}
+      </div>
+    </div>
+  );
+
+  const detalle = sel ? (
+    <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => (escritorio ? setSelId(undefined) : history.back())} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
+  ) : nube ? (
+    <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => setSelId(a.anuncio.id)} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
+  ) : (
+    <div className="grid flex-1 place-items-center border-l border-borde text-tenue">El análisis del mercado aparecerá aquí</div>
+  );
+
+  const anchoLista = !escritorio ? undefined : ancho ? (sel ? 420 : 508) : 360;
+  const buscarVista = (
+    <>
+      <BarraBusqueda
+        escritorio={escritorio} consulta={consulta} onConsulta={setConsulta} onBuscar={() => void buscar()} buscando={buscando}
+        puedeGuardar={total != null && !buscando && lista.length > 0 && !yaGuardada} onGuardar={() => void guardarBusqueda()}
+        resultados={resultados} fuentes={aj.fuentes} onFuentes={(fu) => setAj({ fuentes: fu })} total={total} onAbrirFuentes={abrirFuentes}
+        corte={corte} onCorte={setCorte} cuentas={cuentas} f={f} onF={onF} nFiltros={nFiltros} onAbrirFiltros={() => setHojaFiltros(true)}
+        vista={vista} onVista={(v: Vista) => setAj({ vista: v })}
+      />
+      {banners}
+      <main className="flex min-h-0 min-w-0 flex-1">
+        {escritorio ? (
+          <>
+            {vista !== 'mercado' && <div className={`flex min-h-0 flex-col ${vista === 'tabla' && !sel ? 'min-w-0 flex-1' : 'shrink-0 border-r border-borde'}`} style={vista === 'tabla' && !sel ? undefined : { width: vista === 'tabla' ? 620 : anchoLista }}>{columnaLista}</div>}
+            {!(vista === 'tabla' && !sel) && <div className="flex min-h-0 min-w-0 flex-1 flex-col">{detalle}</div>}
+          </>
+        ) : (
+          columnaLista
+        )}
       </main>
+      {!escritorio && nube && (
+        <Hoja abierta={hojaMercado} onCerrar={() => setHojaMercado(false)} titulo="Mercado">
+          <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => { setHojaMercado(false); setSelId(a.anuncio.id); }} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
+        </Hoja>
+      )}
+      <Comparar abierta={hojaComparar} items={lista.filter((a) => comparar.includes(a.anuncio.id))} onCerrar={() => setHojaComparar(false)} onAbrir={(a) => { setHojaComparar(false); setSelId(a.anuncio.id); }} />
+      {toast && (
+        <div role="status" className="pie-seguro fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-[12px] bg-tinta px-4 py-2 text-[13px] font-semibold text-sobretinta shadow-lg md:bottom-6">
+          <span className="flex-1">{toast.texto}</span>
+          <button className="min-h-11 font-bold underline" onClick={toast.deshacer}>Deshacer</button>
+        </div>
+      )}
+      <Hoja abierta={hojaFiltros && !escritorio} onCerrar={() => setHojaFiltros(false)} titulo="Filtros">
+        <FiltrosMovil f={f} onF={onF} fuentes={aj.fuentes} onFuentes={(fu) => setAj({ fuentes: fu })} />
+        <button className="mt-4 h-12 w-full rounded-[10px] bg-tinta text-[15px] font-bold text-sobretinta" onClick={() => setHojaFiltros(false)}>Ver {lista.length} anuncios</button>
+      </Hoja>
+    </>
+  );
+
+  return (
+    <div className="mx-auto flex h-dvh max-w-[1920px] flex-col md:flex-row">
+      {escritorio && <Navegacion escritorio seccion={seccion} onSeccion={setSeccion} pendientes={pendientes} noche={noche} onTema={() => setAj({ tema: noche ? 'dia' : 'noche' })} />}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {fichaMovil ? (
+          <div className="flex min-h-0 flex-1 flex-col">{detalle}</div>
+        ) : seccion === 'buscar' ? (
+          buscarVista
+        ) : seccion === 'guardadas' ? (
+          <>
+            {aviso && <p className="mx-4 mt-3 rounded-[10px] border border-borde bg-panel2 p-3 text-[13px] md:mx-8">{aviso}</p>}
+            <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} onProbar={plat.probarAviso ? () => void plat.probarAviso!() : undefined} revisando={revisando} onCerrar={() => setSeccion('buscar')} />
+          </>
+        ) : seccion === 'favoritos' ? (
+          <Favoritos estado={gd.estado} plat={plat} onQuitar={(id) => void gd.cambiar((e) => ({ ...e, marcas: { ...e.marcas, [id]: { ...e.marcas![id]!, e: 'ninguna', t: Date.now() } } }))} />
+        ) : seccion === 'fuentes' ? (
+          <EstadoFuentes resultados={rs} plat={plat} ctx={ctx!} onCerrar={() => setSeccion('buscar')} total={total} />
+        ) : (
+          <Ajustes aj={aj} onAj={setAj} sync={gd.sync} sincronizando={gd.sincronizando} onToken={(t) => void gd.guardarToken(t)} onSincronizar={() => void gd.sincronizar()} escritorio={escritorio} onFuentes={abrirFuentes} />
+        )}
+      </div>
+      {!escritorio && !fichaMovil && <Navegacion escritorio={false} seccion={seccion === 'fuentes' ? 'ajustes' : seccion} onSeccion={setSeccion} pendientes={pendientes} noche={noche} onTema={() => setAj({ tema: noche ? 'dia' : 'noche' })} />}
     </div>
   );
 }
-
-export type { Analizado };

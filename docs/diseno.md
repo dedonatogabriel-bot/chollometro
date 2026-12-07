@@ -14,14 +14,15 @@ Una sola persona la usa, en su móvil Android (app) y en su PC (extensión de Ch
 6. **Búsquedas guardadas** con precio objetivo, insignia de nuevos, gráfica de evolución del precio, salud de las fuentes y ajustes de avisos.
 7. **Favoritos, descartados y vistos** (sincronizados entre aparatos).
 
-## Pantallas (capturas en `docs/diseno/capturas/`, con datos de ejemplo)
-| Pantalla | PC | Móvil |
+## Rediseño aplicado (rama `rediseno`, referencia en `docs/rediseno/`)
+La interfaz se rehízo siguiendo `docs/rediseno/referencia.html`: tema día/noche (por defecto día, ajustable en Ajustes), fuente Archivo variable local, nota cuadrada con sistema de niveles (chollo en lima), regla de mercado en cada fila, ficha con veredicto/«A favor»/«Ojo con», hojas laterales/inferiores, Tabla y Comparar (hasta 3) en PC, atajos de teclado (`/ ↑ ↓ Enter F X Esc`), gestos en móvil (deslizar para descartar o guardar, con «Deshacer» 5 s), historial del navegador y botón «atrás» de Android.
+
+| Pantalla | PC (1440×900) | Móvil (390×844) |
 |---|---|---|
-| Resultados + mercado | `pc-1-resultados.png` | `movil-1-resultados.png` |
-| Ficha del anuncio (galería ampliable, nota, componentes, negociación, comparables) | `pc-2-ficha.png` | `movil-2-ficha.png` |
-| Búsquedas guardadas y avisos | `pc-3-guardadas.png` | `movil-3-guardadas.png` |
-| Estado de las fuentes | `pc-4-fuentes.png` | `movil-4-fuentes.png` |
-Otras pantallas sin captura: Ajustes (claves de eBay, sincronización), visor de fotos a pantalla completa.
+| Resultados día | `pc-lista-dia.png` | `movil-lista-dia.png` |
+| Resultados noche | `pc-lista-noche.png` | `movil-lista-noche.png` |
+| Ficha día | `pc-ficha-dia.png` | `movil-ficha-dia.png` |
+| Ficha noche | `pc-ficha-noche.png` | `movil-ficha-noche.png` |
 
 ## Qué no gusta ahora (de Gabi y de revisar las capturas)
 - «Demasiado básico»: falta sensación premium, jerarquía y personalidad.

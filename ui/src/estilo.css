@@ -1,44 +1,62 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-fondo: #090b10;
-  --color-panel: #11141c;
-  --color-panel2: #181c27;
-  --color-borde: #232838;
-  --color-texto: #e8ebf3;
-  --color-tenue: #8b93a7;
-  --color-acento: #ff7a1a;
-  --color-chollo: #22d3a0;
-  --color-bueno: #38bdf8;
-  --color-malo: #fb7185;
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-fondo: #F2F3EF;  --color-panel: #FFFFFF;   --color-panel2: #E9EBE5;
+  --color-borde: #D9DCD3;  --color-texto: #121511;   --color-tenue: #545C54;
+  --color-tinta: #121511;  --color-sobretinta: #FFFFFF;
+  --color-lima: #C6F24E;   --color-sobrelima: #141A05;
+  --color-chollo: #3D6600; --color-bueno: #1D55C4;   --color-normal: #545C54;
+  --color-caro: #9A4600;   --color-riesgo: #B02A20;  --color-riesgofondo: #FBEAE7;
+  --color-banda: #DCE0D5;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
 }
 
-:root { color-scheme: dark; }
+:root { color-scheme: light; }
+:root[data-tema='noche'] {
+  color-scheme: dark;
+  --color-fondo: #000000;  --color-panel: #0E100E;   --color-panel2: #181B18;
+  --color-borde: #292E29;  --color-texto: #F0F3EC;   --color-tenue: #9CA59B;
+  --color-tinta: #F0F3EC;  --color-sobretinta: #0A0C0A;
+  --color-chollo: #C6F24E; --color-bueno: #85ACFF;   --color-normal: #9CA59B;
+  --color-caro: #FFA659;   --color-riesgo: #FF7B6E;  --color-riesgofondo: #2A1210;
+  --color-banda: #262B25;
+}
+
+.num   { font-stretch: 72%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ancho { font-stretch: 115%; letter-spacing: -0.02em; }
+
 html, body, #raiz { height: 100%; }
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(255, 122, 26, 0.12), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 160, 0.08), transparent 55%),
-    var(--color-fondo);
+  background: var(--color-fondo);
   color: var(--color-texto);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
-* { scrollbar-width: thin; scrollbar-color: #2a3042 transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-borde) transparent; }
 button { cursor: pointer; }
 input, select { color: inherit; }
 input::placeholder { color: var(--color-tenue); }
+:focus-visible { outline: 2px solid var(--color-bueno); outline-offset: 2px; }
 
 @keyframes brillo { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .esqueleto {
-  background: linear-gradient(90deg, #151927 25%, #1e2333 37%, #151927 63%);
+  background: linear-gradient(90deg, var(--color-panel2) 25%, var(--color-banda) 37%, var(--color-panel2) 63%);
   background-size: 200% 100%;
   animation: brillo 1.4s ease infinite;
 }
-@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.entra { animation: entra 0.25s ease both; }
-.brillo-chollo { box-shadow: 0 0 0 1px rgba(34, 211, 160, 0.45), 0 0 24px -6px rgba(34, 211, 160, 0.45); }
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.entra { animation: entra 0.15s ease both; }
+.pie-seguro { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes hoja-sube { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes hoja-entra { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes velo { from { opacity: 0; } to { opacity: 1; } }
+.hoja-abajo { animation: hoja-sube 250ms ease both; }
+.hoja-derecha { animation: hoja-entra 250ms ease both; }
+.hoja-velo { animation: velo 250ms ease both; }
