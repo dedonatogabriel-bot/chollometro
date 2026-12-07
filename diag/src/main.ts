@@ -24,9 +24,11 @@ function fila(f: FilaDiagnostico): string {
 /** Compara con la última Release publicada en GitHub y avisa si hay versión nueva. */
 async function comprobarActualizacion(p: Plataforma) {
   try {
-    const r = await p.http({ url: `https://api.github.com/repos/${REPO}/releases/latest`, headers: { Accept: 'application/vnd.github+json' } });
+    const r = await p.http({ url: `https://api.github.com/repos/${REPO}/releases?per_page=1`, headers: { Accept: 'application/vnd.github+json' } });
     if (r.status !== 200) return;
-    const rel = JSON.parse(r.body) as { tag_name: string; html_url: string };
+    // /releases (no /latest) para incluir las versiones previas de las fases.
+    const [rel] = JSON.parse(r.body) as { tag_name: string; html_url: string }[];
+    if (!rel) return;
     const ultima = rel.tag_name.replace(/^v/, '');
     if (ultima !== __VERSION__ && ultima.localeCompare(__VERSION__, undefined, { numeric: true }) > 0) {
       const el = $('actualizacion');
