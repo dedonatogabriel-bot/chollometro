@@ -25,7 +25,7 @@ function Evolucion({ h }: { h: NonNullable<BusquedaGuardada['historial']> }) {
   );
 }
 
-const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-acento/60';
+const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-texto';
 
 interface Props {
   estado: EstadoGuardadas;
@@ -63,10 +63,10 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
         {estado.busquedas.map((b) => (
           <li key={b.id} className="space-y-2 rounded-xl border border-borde bg-bg/40 p-2.5">
             <div className="flex items-center gap-2">
-              <button className="min-w-0 flex-1 truncate text-left font-semibold hover:text-acento" onClick={() => onBuscar(b)} title="Buscar ahora">{b.nombre}</button>
-              {(b.pendientes?.length ?? 0) > 0 && <span className="rounded-full bg-acento px-2 py-0.5 text-[11px] font-bold text-black">{b.pendientes!.length} nuevos</span>}
-              <button aria-label={b.activa ? 'Pausar' : 'Activar'} className={`rounded-lg p-1.5 ${b.activa ? 'text-acento' : 'text-tenue'}`} onClick={() => void actualizar(b.id, { activa: !b.activa })}>{b.activa ? <Bell size={16} /> : <BellOff size={16} />}</button>
-              <button aria-label="Borrar" className="rounded-lg p-1.5 text-tenue hover:text-malo" onClick={() => void borrar(b.id)}><Trash2 size={16} /></button>
+              <button className="min-w-0 flex-1 truncate text-left font-semibold hover:text-texto" onClick={() => onBuscar(b)} title="Buscar ahora">{b.nombre}</button>
+              {(b.pendientes?.length ?? 0) > 0 && <span className="rounded-full bg-lima text-sobrelima px-2 py-0.5 text-[11px] font-bold text-black">{b.pendientes!.length} nuevos</span>}
+              <button aria-label={b.activa ? 'Pausar' : 'Activar'} className={`rounded-lg p-1.5 ${b.activa ? 'text-texto' : 'text-tenue'}`} onClick={() => void actualizar(b.id, { activa: !b.activa })}>{b.activa ? <Bell size={16} /> : <BellOff size={16} />}</button>
+              <button aria-label="Borrar" className="rounded-lg p-1.5 text-tenue hover:text-riesgo" onClick={() => void borrar(b.id)}><Trash2 size={16} /></button>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
               <label className="flex items-center gap-1">Avisar si ≤
@@ -76,11 +76,11 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
               <span className="ml-auto">{b.ultimaRevision ? `revisada ${hace(b.ultimaRevision)}` : 'sin revisar aún'}</span>
             </div>
             {b.historial && <Evolucion h={b.historial} />}
-            {b.ultimoError && <p className="rounded-lg bg-malo/10 p-1.5 text-xs text-malo">{(b.fallosSeguidos ?? 0) > 1 ? `Falla desde hace ${b.fallosSeguidos} revisiones: ` : ''}{b.ultimoError}</p>}
+            {b.ultimoError && <p className="rounded-lg bg-riesgofondo p-1.5 text-xs text-riesgo">{(b.fallosSeguidos ?? 0) > 1 ? `Falla desde hace ${b.fallosSeguidos} revisiones: ` : ''}{b.ultimoError}</p>}
             {(b.pendientes?.length ?? 0) > 0 && (
               <ul className="space-y-1">
                 {b.pendientes!.slice(-5).reverse().map((p) => (
-                  <li key={p.id}><button className="flex w-full items-center gap-2 rounded-lg bg-panel2 p-1.5 text-left hover:bg-white/5" onClick={() => plat.abrir(p.url)}>
+                  <li key={p.id}><button className="flex w-full items-center gap-2 rounded-lg bg-panel2 p-1.5 text-left hover:bg-panel2" onClick={() => plat.abrir(p.url)}>
                     {p.foto && <img src={p.foto} alt="" className="size-9 rounded object-cover" loading="lazy" />}
                     <span className="min-w-0 flex-1 truncate">{p.titulo}</span>
                     <span className="shrink-0 font-bold">{euros(p.coste)}</span>
@@ -103,7 +103,7 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
               const mal = v.fallosSeguidos > 0;
               return (
                 <li key={k} className="flex items-center gap-2 rounded-lg bg-panel2 px-2 py-1 text-xs" title={v.ultimoError}>
-                  <span className={`size-2 rounded-full ${mal ? (v.fallosSeguidos >= 3 ? 'bg-malo' : 'bg-amber-400') : 'bg-chollo'}`} />
+                  <span className={`size-2 rounded-full ${mal ? (v.fallosSeguidos >= 3 ? 'bg-riesgo' : 'bg-amber-400') : 'bg-chollo'}`} />
                   <span className="font-semibold">{NOMBRE_FUENTE[f!] ?? f}</span>
                   <span className="text-tenue">{origen === 'servidor' ? 'servidor' : 'este aparato'}</span>
                   <span className="ml-auto text-tenue">{mal ? `${v.fallosSeguidos} fallos` : `OK ${hace(v.t)}`}</span>
@@ -125,7 +125,7 @@ export function Guardadas({ estado, plat, cambiar, actualizar, borrar, onBuscar,
                   <span className="min-w-0 flex-1 truncate">{m.titulo}</span>
                   {m.precio != null && <span className="shrink-0 font-bold">{euros(m.precio)}</span>}
                 </button>
-                <button aria-label="Quitar de favoritos" className="text-tenue hover:text-malo" onClick={() => void cambiar((e) => ({ ...e, marcas: { ...e.marcas, [id]: { ...m, e: 'ninguna', t: Date.now() } } }))}><X size={14} /></button>
+                <button aria-label="Quitar de favoritos" className="text-tenue hover:text-riesgo" onClick={() => void cambiar((e) => ({ ...e, marcas: { ...e.marcas, [id]: { ...m, e: 'ninguna', t: Date.now() } } }))}><X size={14} /></button>
               </li>
             ))}
           </ul>

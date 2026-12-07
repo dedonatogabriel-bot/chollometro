@@ -28,7 +28,7 @@ export function EstadoFuentes({ resultados, plat, ctx, onCerrar }: { resultados:
         <ul>
           {resultados.map((r) => (
             <li key={r.fuente}>
-              {r.ok && r.anuncios.length ? '✅' : '❌'} <strong>{nombreFuente(r.fuente)}</strong> ({r.metodo}, {(r.ms / 1000).toFixed(2)} s, {r.anuncios.length}) {r.error && <span className="text-malo">{r.error}</span>}
+              {r.ok && r.anuncios.length ? '✅' : '❌'} <strong>{nombreFuente(r.fuente)}</strong> ({r.metodo}, {(r.ms / 1000).toFixed(2)} s, {r.anuncios.length}) {r.error && <span className="text-riesgo">{r.error}</span>}
             </li>
           ))}
         </ul>

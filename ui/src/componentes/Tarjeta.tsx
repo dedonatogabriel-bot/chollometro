@@ -1,7 +1,7 @@
 import type { Analizado, Marca } from '@chollometro/core';
 import { Heart, X } from 'lucide-react';
-import { euros, hace, miniatura, NOMBRE_ESTADO, ETIQUETA } from '../formato';
-import { Anillo } from './Anillo';
+import { euros, hace, miniatura, nivelDe, NOMBRE_ESTADO } from '../formato';
+import { Nota } from './Nota';
 import { ChipEl, Foto, Fuente, Insignia } from './Pieza';
 
 export function Tarjeta({ a, activa, onClick, indice, marca, visto, onMarcar }: { a: Analizado; activa: boolean; onClick: () => void; indice: number; marca?: Marca['e']; visto?: boolean; onMarcar?: (e: Marca['e']) => void }) {
@@ -15,8 +15,8 @@ export function Tarjeta({ a, activa, onClick, indice, marca, visto, onMarcar }: 
       onClick={onClick}
       style={{ animationDelay: `${Math.min(indice, 12) * 25}ms` }}
       className={`entra group relative flex w-full gap-3 rounded-2xl border p-2.5 text-left transition ${
-        activa ? 'border-acento/60 bg-panel2' : 'border-borde bg-panel hover:border-white/20 hover:bg-panel2'
-      } ${a.etiqueta === 'chollo' && !riesgo ? 'brillo-chollo' : ''}`}
+        activa ? 'border-texto bg-panel2' : 'border-borde bg-panel hover:border-white/20 hover:bg-panel2'
+      } ${a.etiqueta === 'chollo' && !riesgo ? '' : ''}`}
     >
       <div className="relative shrink-0">
         <Foto src={x.fotos[0] ? miniatura(x.fotos[0]) : undefined} className="size-24 rounded-xl" />
@@ -25,7 +25,7 @@ export function Tarjeta({ a, activa, onClick, indice, marca, visto, onMarcar }: 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="line-clamp-2 text-[13px] font-medium leading-snug">{x.titulo}</p>
-          <Anillo nota={a.nota} tam={46} grosor={5} />
+          <Nota nota={a.nota} nivel={nivelDe(a)} tam={44} />
         </div>
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
           <span className="text-xl font-extrabold tabular-nums">{euros(x.precio)}</span>
@@ -44,7 +44,6 @@ export function Tarjeta({ a, activa, onClick, indice, marca, visto, onMarcar }: 
           </div>
         )}
       </div>
-      <span className="pointer-events-none absolute right-2 top-2 hidden" style={{ color: ETIQUETA[a.etiqueta].color }} />
     </button>
     {onMarcar && (
       <div className="absolute bottom-2 right-2 flex gap-1">

@@ -20,7 +20,7 @@ const REPO = 'dedonatogabriel-bot/chollometro';
 /** Si una web pide verificación («¿eres humano?»), abrirla en el navegador la resuelve y se guardan las cookies. */
 const SITIO: Partial<Record<string, string>> = { milanuncios: 'https://www.milanuncios.com/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/', vinted: 'https://www.vinted.es/' };
 
-const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-acento/60';
+const entrada = 'rounded-lg border border-borde bg-panel2 px-2.5 py-1.5 text-sm outline-none focus:border-texto';
 
 function Dato({ titulo, valor, sub, color }: { titulo: string; valor: string; sub?: string; color?: string }) {
   return (
@@ -211,27 +211,27 @@ export function App() {
       <header className="space-y-2 px-3 pb-2 pt-3 md:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
           <div className="flex shrink-0 items-center gap-2">
-            <div className="grid size-8 place-items-center rounded-xl bg-acento font-black text-black">€</div>
+            <div className="grid size-8 place-items-center rounded-xl bg-lima text-sobrelima font-black text-black">€</div>
             <h1 className="hidden text-lg font-extrabold tracking-tight sm:block">Chollómetro</h1>
           </div>
           <form className="order-last flex min-w-0 basis-full gap-2 md:order-none md:flex-1 md:basis-auto md:max-w-3xl" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" size={18} />
-              <input className="w-full rounded-2xl border border-borde bg-panel py-2.5 pl-10 pr-3 text-base outline-none transition focus:border-acento/70 focus:ring-4 focus:ring-acento/10" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
+              <input className="w-full rounded-2xl border border-borde bg-panel py-2.5 pl-10 pr-3 text-base outline-none transition focus:border-texto focus:ring-4 focus:ring-texto" placeholder="¿Qué chollo buscas? iphone 13 128gb, ps5…" value={consulta} onChange={(e) => setConsulta(e.target.value)} enterKeyHint="search" autoFocus />
             </div>
-            <button aria-label="Buscar" className="grid shrink-0 place-items-center rounded-2xl bg-acento px-3 font-bold text-black transition hover:brightness-110 active:scale-95 md:px-5"><Search size={20} className="md:hidden" /><span className="hidden md:inline">Buscar</span></button>
+            <button aria-label="Buscar" className="grid shrink-0 place-items-center rounded-2xl bg-lima text-sobrelima px-3 font-bold text-black transition hover:brightness-110 active:scale-95 md:px-5"><Search size={20} className="md:hidden" /><span className="hidden md:inline">Buscar</span></button>
           </form>
           <span className="flex-1 md:block" />
-          <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-white/5 md:hidden ${filtros ? 'text-acento' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
+          <button aria-label="Filtros" className={`rounded-xl p-2 hover:bg-panel2 md:hidden ${filtros ? 'text-texto' : 'text-tenue'}`} onClick={() => setFiltros(!filtros)}><SlidersHorizontal size={20} /></button>
           {total != null && !buscando && lista.length > 0 && !yaGuardada && (
-            <button aria-label="Guardar búsqueda" title="Guardar búsqueda: la reviso cada hora y te aviso" className="rounded-xl p-2 text-acento hover:bg-white/5" onClick={() => void guardarBusqueda()}><BookmarkPlus size={20} /></button>
+            <button aria-label="Guardar búsqueda" title="Guardar búsqueda: la reviso cada hora y te aviso" className="rounded-xl p-2 text-texto hover:bg-panel2" onClick={() => void guardarBusqueda()}><BookmarkPlus size={20} /></button>
           )}
-          <button aria-label="Búsquedas guardadas" className="relative rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => { setAviso(''); setPanel(panel === 'guardadas' ? '' : 'guardadas'); }}>
+          <button aria-label="Búsquedas guardadas" className="relative rounded-xl p-2 text-tenue hover:bg-panel2 hover:text-texto" onClick={() => { setAviso(''); setPanel(panel === 'guardadas' ? '' : 'guardadas'); }}>
             <Bookmark size={20} />
-            {pendientes > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-acento px-1 text-[10px] font-bold text-black">{pendientes}</span>}
+            {pendientes > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-lima text-sobrelima px-1 text-[10px] font-bold text-black">{pendientes}</span>}
           </button>
-          <button aria-label="Estado de las fuentes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}><Activity size={20} /></button>
-          <button aria-label="Ajustes" className="rounded-xl p-2 text-tenue hover:bg-white/5 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}><Settings size={20} /></button>
+          <button aria-label="Estado de las fuentes" className="rounded-xl p-2 text-tenue hover:bg-panel2 hover:text-texto" onClick={() => setPanel(panel === 'fuentes' ? '' : 'fuentes')}><Activity size={20} /></button>
+          <button aria-label="Ajustes" className="rounded-xl p-2 text-tenue hover:bg-panel2 hover:text-texto" onClick={() => setPanel(panel === 'ajustes' ? '' : 'ajustes')}><Settings size={20} /></button>
         </div>
         {nueva && (
           <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2 text-sm text-amber-200">
@@ -254,7 +254,7 @@ export function App() {
             const fallo = r && !(r.ok && r.anuncios.length) && !sinClaves;
             return (
               <button key={f.id} title={r?.error} onClick={() => (fallo && on ? setPanel('fuentes') : setAj({ fuentes: { ...aj.fuentes, [f.id]: !on } }))}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-borde bg-panel' : 'border-transparent text-tenue/50 line-through'} ${fallo && on ? 'border-malo/40 text-malo' : ''}`}>
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-borde bg-panel' : 'border-transparent text-tenue/50 line-through'} ${fallo && on ? 'border-riesgo text-riesgo' : ''}`}>
                 <span className={`size-2 rounded-full ${buscando && on && !r ? 'animate-pulse' : ''}`} style={{ background: fallo ? '#fb7185' : COLOR_FUENTE[f.id], opacity: on ? 1 : 0.3 }} />
                 {NOMBRE_FUENTE[f.id]}
                 {r && on && <span className="text-tenue">{sinClaves ? 'sin claves' : r.ok && r.anuncios.length ? `${r.anuncios.length} · ${(r.ms / 1000).toFixed(1)}s` : '✘'}</span>}
@@ -264,23 +264,23 @@ export function App() {
           {total != null && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-[11px] text-tenue">1.º en {primero != null ? (primero / 1000).toFixed(2) : '—'} s · todo en {(total / 1000).toFixed(1)} s · v{__VERSION__}</span>}
         </div>
         {fallos.length > 0 && (
-          <div className="rounded-xl border border-malo/30 bg-malo/10 p-2 text-xs text-malo">
+          <div className="rounded-xl border border-riesgo bg-riesgofondo p-2 text-xs text-riesgo">
             {fallos.map((r) => (
               <p key={r.fuente}>
                 <strong>{NOMBRE_FUENTE[r.fuente]}</strong>: {r.ok ? 'respondió sin anuncios' : r.error}
                 {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon|verificación/i.test(r.error ?? '') && (
-                  <button className="ml-2 rounded bg-malo/20 px-1.5 py-0.5 font-semibold underline" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
+                  <button className="ml-2 rounded bg-riesgofondo px-1.5 py-0.5 font-semibold underline" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
                 )}
               </p>
             ))}
-            {!buscando && <button className="mt-1 rounded bg-malo/20 px-2 py-0.5 font-semibold" onClick={() => void buscar(true)}>Reintentar ahora</button>}
+            {!buscando && <button className="mt-1 rounded bg-riesgofondo px-2 py-0.5 font-semibold" onClick={() => void buscar(true)}>Reintentar ahora</button>}
           </div>
         )}
       </header>
 
       {panel === 'guardadas' && (
         <>
-          {aviso && <p className="mx-3 mb-2 rounded-xl border border-acento/30 bg-acento/10 p-2 text-sm md:mx-5">{aviso}</p>}
+          {aviso && <p className="mx-3 mb-2 rounded-xl border border-texto bg-lima/10 p-2 text-sm md:mx-5">{aviso}</p>}
           <Guardadas estado={gd.estado} plat={plat} cambiar={gd.cambiar} actualizar={gd.actualizar} borrar={gd.borrar} onBuscar={abrirGuardada} onRevisar={plat.revisarAhora ? () => void revisarYa() : undefined} onProbar={plat.probarAviso ? () => void plat.probarAviso!() : undefined} revisando={revisando} onCerrar={() => setPanel('')} />
         </>
       )}
@@ -298,7 +298,7 @@ export function App() {
             <input className={`${entrada} min-w-0 flex-1`} type="password" placeholder="github_pat_…" defaultValue={gd.sync.token} onBlur={(e) => { if (e.target.value.trim() !== gd.sync.token) void gd.guardarToken(e.target.value); }} autoComplete="off" spellCheck={false} />
             <button className={entrada} disabled={!gd.sync.token || gd.sincronizando} onClick={() => void gd.sincronizar()}>{gd.sincronizando ? 'Sincronizando…' : 'Sincronizar'}</button>
           </div>
-          {gd.sync.token && (gd.sync.error ? <p className="text-malo">{gd.sync.error}</p> : gd.sync.ultimaSync ? <p className="text-bueno">Sincronizado {hace(gd.sync.ultimaSync)}</p> : null)}
+          {gd.sync.token && (gd.sync.error ? <p className="text-riesgo">{gd.sync.error}</p> : gd.sync.ultimaSync ? <p className="text-bueno">Sincronizado {hace(gd.sync.ultimaSync)}</p> : null)}
         </section>
       )}
 
@@ -314,7 +314,7 @@ export function App() {
           {analisis.analizados.length > 0 && (
             <div className="mb-2 flex items-center gap-1.5 text-xs">
               {([['todos', `Todos ${analisis.analizados.length}`], ['buenos', `Buenos ${cuentas.chollo + cuentas.buen_precio}`], ['chollos', `Chollos ${cuentas.chollo}`], ['favoritos', '♥ Favoritos']] as const).map(([k, t]) => (
-                <button key={k} onClick={() => setCorte(k)} className={`rounded-full px-3 py-1 font-semibold transition ${corte === k ? 'bg-acento text-black' : 'bg-panel text-tenue hover:text-texto'}`}>{t}</button>
+                <button key={k} onClick={() => setCorte(k)} className={`rounded-full px-3 py-1 font-semibold transition ${corte === k ? 'bg-lima text-sobrelima text-black' : 'bg-panel text-tenue hover:text-texto'}`}>{t}</button>
               ))}
               <span className="ml-auto text-tenue">{lista.length} mostrados</span>
               {descartadosAqui > 0 && <button className="text-tenue underline" onClick={() => setVerDescartados(!verDescartados)}>{verDescartados ? 'Ocultar' : `+${descartadosAqui} descartados`}</button>}

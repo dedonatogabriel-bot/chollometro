@@ -1,7 +1,8 @@
 import type { Analizado, ResultadoAnalisis } from '@chollometro/core';
 import { Flame, Gauge, Scale, ShieldCheck } from 'lucide-react';
 import { euros, miniatura, NOMBRE_FUENTE } from '../formato';
-import { Anillo } from './Anillo';
+import { Nota } from './Nota';
+import { nivelDe } from '../formato';
 import { NubePrecios } from './NubePrecios';
 import { Foto, Insignia } from './Pieza';
 
@@ -51,15 +52,15 @@ export function Mercado({ analisis, activo, onElegir }: { analisis: ResultadoAna
         <h3 className="mb-2 text-sm font-semibold">Las mejores opciones ahora</h3>
         <div className="grid gap-2 lg:grid-cols-3">
           {top.map((a, i) => (
-            <button key={a.anuncio.id} onClick={() => onElegir(a)} className="flex items-center gap-3 rounded-xl border border-borde bg-panel2 p-2 text-left transition hover:border-acento/50">
-              <span className="text-lg font-black text-acento">{i + 1}</span>
+            <button key={a.anuncio.id} onClick={() => onElegir(a)} className="flex items-center gap-3 rounded-xl border border-borde bg-panel2 p-2 text-left transition hover:border-texto">
+              <span className="text-lg font-black text-texto">{i + 1}</span>
               <Foto src={a.anuncio.fotos[0] ? miniatura(a.anuncio.fotos[0]) : undefined} className="size-14 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium">{a.anuncio.titulo}</p>
                 <p className="text-base font-extrabold tabular-nums">{euros(a.coste)}</p>
                 <div className="flex items-center gap-1.5"><Insignia e={a.etiqueta} /><span className="truncate text-[10px] text-tenue">{NOMBRE_FUENTE[a.anuncio.fuente]}</span></div>
               </div>
-              <Anillo nota={a.nota} tam={40} grosor={5} />
+              <Nota nota={a.nota} nivel={nivelDe(a)} tam={44} />
             </button>
           ))}
         </div>
@@ -67,7 +68,7 @@ export function Mercado({ analisis, activo, onElegir }: { analisis: ResultadoAna
 
       <div className="rounded-2xl border border-borde bg-panel p-4 text-xs leading-relaxed text-tenue">
         <h3 className="mb-1 text-sm font-semibold text-texto">Cómo leer la nota</h3>
-        <p><strong className="text-chollo">Chollo</strong>: coste en el 25 % más barato, sin banderas de riesgo y nota ≥ 75. <strong className="text-bueno">Buen precio</strong>: por debajo de la mediana. <strong className="text-malo">Caro</strong>: en el 25 % más caro. La nota (0-100) suma precio, estado, encaje con lo buscado, vendedor, seguridad del pago, frescura y, en tecnología, la comparación con el reacondicionado.</p>
+        <p><strong className="text-chollo">Chollo</strong>: coste en el 25 % más barato, sin banderas de riesgo y nota ≥ 75. <strong className="text-bueno">Buen precio</strong>: por debajo de la mediana. <strong className="text-riesgo">Caro</strong>: en el 25 % más caro. La nota (0-100) suma precio, estado, encaje con lo buscado, vendedor, seguridad del pago, frescura y, en tecnología, la comparación con el reacondicionado.</p>
       </div>
     </section>
   );

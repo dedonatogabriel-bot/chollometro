@@ -1,20 +1,20 @@
 import type { Chip, Etiqueta } from '@chollometro/core';
 import { useState } from 'react';
-import { ETIQUETA, COLOR_FUENTE, NOMBRE_FUENTE } from '../formato';
+import { COLOR_FUENTE, NIVEL, NOMBRE_FUENTE, type Nivel } from '../formato';
 
-export function Insignia({ e, grande }: { e: Etiqueta; grande?: boolean }) {
-  const x = ETIQUETA[e];
+export function Insignia({ e, grande }: { e: Nivel | Etiqueta; grande?: boolean }) {
+  const x = NIVEL[e];
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full font-bold tracking-wide ${grande ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[11px]'}`} style={{ color: x.color, background: x.fondo }}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-[5px] font-bold ${e === 'chollo' ? 'bg-lima text-sobrelima' : ''} ${grande ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[11px]'}`} style={e === 'chollo' ? undefined : { color: x.color }}>
       {x.texto}
     </span>
   );
 }
 
 const TONO: Record<Chip['tono'], string> = {
-  bueno: 'bg-chollo/10 text-chollo ring-chollo/25',
-  malo: 'bg-malo/10 text-malo ring-malo/25',
-  neutro: 'bg-white/5 text-tenue ring-white/10',
+  bueno: 'text-bueno ring-bueno/40',
+  malo: 'bg-riesgofondo text-riesgo ring-riesgo/40',
+  neutro: 'bg-panel2 text-tenue ring-borde',
 };
 export function ChipEl({ c }: { c: Chip }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${TONO[c.tono]}`}>{c.texto}</span>;

@@ -1,8 +1,8 @@
 import { NOMBRE_COMPONENTE, PESOS, sugerirOferta } from '@chollometro/core';
 import type { Analizado, Componente, Nube, Perfil } from '@chollometro/core';
 import { useEffect, useState } from 'react';
-import { colorNota, euros, hace, NOMBRE_ESTADO, NOMBRE_FUENTE, veredicto } from '../formato';
-import { Anillo } from './Anillo';
+import { euros, hace, nivelDe, NOMBRE_ESTADO, NOMBRE_FUENTE, veredicto } from '../formato';
+import { Nota } from './Nota';
 import { NubePrecios } from './NubePrecios';
 import { ChipEl, Foto, Fuente, Insignia } from './Pieza';
 
@@ -53,7 +53,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
     <section className="entra min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
       {ampliada && <Visor fotos={x.fotos} inicio={foto} onCambiar={setFoto} onCerrar={() => setAmpliada(false)} />}
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-borde bg-fondo/90 px-3 py-2 backdrop-blur md:hidden">
-        <button onClick={onVolver} className="rounded-lg px-2 py-1 text-sm text-acento">← Resultados</button>
+        <button onClick={onVolver} className="rounded-lg px-2 py-1 text-sm text-texto">← Resultados</button>
       </div>
       <div className="space-y-4 p-1 pb-6 md:pr-2">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -67,7 +67,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
           {x.fotos.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto p-2">
               {x.fotos.slice(0, 20).map((f, i) => (
-                <button key={f + i} onClick={() => setFoto(i)} className={`shrink-0 overflow-hidden rounded-lg ring-2 ${i === foto ? 'ring-acento' : 'ring-transparent'}`}>
+                <button key={f + i} onClick={() => setFoto(i)} className={`shrink-0 overflow-hidden rounded-lg ring-2 ${i === foto ? 'ring-texto' : 'ring-transparent'}`}>
                   <Foto src={f} className="size-14" />
                 </button>
               ))}
@@ -86,18 +86,18 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
               {a.coste - x.precio > 0.5 && <span className="ml-2 text-sm font-medium text-tenue">{euros(a.coste)} total</span>}
             </p>
           </div>
-          <Anillo nota={a.nota} tam={84} grosor={8} />
+          <Nota nota={a.nota} nivel={nivelDe(a)} tam={84} />
         </div>
 
         {/* Veredicto */}
-        <div className="rounded-2xl border p-3 text-sm leading-relaxed" style={{ borderColor: colorNota(a.nota) + '55', background: colorNota(a.nota) + '12' }}>
-          <strong style={{ color: colorNota(a.nota) }}>Veredicto · </strong>{veredicto(a, nube)}
+        <div className="rounded-2xl border p-3 text-sm leading-relaxed" style={{ borderColor: 'var(--color-borde)' }}>
+          <strong>Veredicto: {veredicto(a, nube).titular}</strong> {veredicto(a, nube).detalle}
         </div>
 
         {a.banderas.length > 0 && (
-          <div className="space-y-1.5 rounded-2xl border border-malo/30 bg-malo/10 p-3">
+          <div className="space-y-1.5 rounded-2xl border border-riesgo bg-riesgofondo p-3">
             {a.banderas.map((b) => (
-              <p key={b.codigo} className="text-sm text-malo">⚠ {b.texto}{b.grave ? ' · grave' : ''}</p>
+              <p key={b.codigo} className="text-sm text-riesgo">⚠ {b.texto}{b.grave ? ' · grave' : ''}</p>
             ))}
           </div>
         )}
@@ -105,7 +105,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
         {/* Chips */}
         <div className="flex flex-wrap gap-1.5">{a.chips.filter((c) => !c.texto.startsWith('⚠')).map((c, i) => <ChipEl key={i} c={c} />)}</div>
 
-            <button className="w-full rounded-xl bg-acento px-4 py-3 font-bold text-black shadow-lg shadow-acento/20 transition hover:brightness-110" onClick={onAbrir}>
+            <button className="w-full rounded-xl bg-lima text-sobrelima px-4 py-3 font-bold text-black shadow-lg shadow-acento/20 transition hover:brightness-110" onClick={onAbrir}>
               Abrir el anuncio en {NOMBRE_FUENTE[x.fuente]} ↗
             </button>
           </div>
@@ -120,13 +120,13 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
               const v = Math.round(a.componentes[k]!);
               return (
                 <div key={k}>
-                  <div className="mb-1 flex justify-between text-xs"><span>{NOMBRE_COMPONENTE[k]} <span className="text-tenue">· peso {Math.round(pesos[k] * 100)}%</span></span><span className="font-bold tabular-nums" style={{ color: colorNota(v) }}>{v}</span></div>
-                  <div className="h-2 overflow-hidden rounded-full bg-borde"><div className="h-full rounded-full transition-all" style={{ width: `${v}%`, background: colorNota(v) }} /></div>
+                  <div className="mb-1 flex justify-between text-xs"><span>{NOMBRE_COMPONENTE[k]} <span className="text-tenue">· peso {Math.round(pesos[k] * 100)}%</span></span><span className="font-bold tabular-nums" >{v}</span></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-borde"><div className="h-full rounded-full transition-all" style={{ width: `${v}%`, background: v < 65 ? 'var(--color-caro)' : 'var(--color-texto)' }} /></div>
                 </div>
               );
             })}
           </div>
-          {a.banderas.length > 0 && <p className="mt-3 text-xs text-malo">Las banderas de riesgo restan puntos a la nota final.</p>}
+          {a.banderas.length > 0 && <p className="mt-3 text-xs text-riesgo">Las banderas de riesgo restan puntos a la nota final.</p>}
         </div>
 
         {/* Negociación */}
@@ -134,7 +134,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
           <h3 className="mb-2 text-sm font-semibold">Negociación</h3>
           {oferta.negociable ? (
             <>
-              <p className="text-sm">Ofrece <strong className="text-lg text-acento">{euros(oferta.oferta)}</strong> <span className="text-tenue">(−{oferta.descuento}% sobre {euros(x.precio)})</span></p>
+              <p className="text-sm">Ofrece <strong className="text-lg text-texto">{euros(oferta.oferta)}</strong> <span className="text-tenue">(−{oferta.descuento}% sobre {euros(x.precio)})</span></p>
               <ul className="mt-1 list-disc pl-5 text-xs text-tenue">{oferta.motivos.map((m) => <li key={m}>{m}</li>)}</ul>
               <p className="mt-3 rounded-xl bg-panel2 p-3 text-sm leading-relaxed">{oferta.mensaje}</p>
               <button

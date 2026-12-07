@@ -40,34 +40,44 @@ export const COLOR_FUENTE: Record<string, string> = {
   backmarket: '#a1a1aa',
 };
 
-export const ETIQUETA: Record<Etiqueta, { texto: string; color: string; fondo: string }> = {
-  chollo: { texto: 'CHOLLO', color: '#22d3a0', fondo: 'rgba(34,211,160,.14)' },
-  buen_precio: { texto: 'Buen precio', color: '#38bdf8', fondo: 'rgba(56,189,248,.13)' },
-  normal: { texto: 'Normal', color: '#a3a9bb', fondo: 'rgba(163,169,187,.12)' },
-  caro: { texto: 'Caro', color: '#fb7185', fondo: 'rgba(251,113,133,.13)' },
-};
+export type Nivel = Etiqueta | 'riesgo';
 
-export const colorNota = (n: number) => (n >= 80 ? '#22d3a0' : n >= 65 ? '#a3e635' : n >= 50 ? '#fbbf24' : '#fb7185');
+/** Nivel visual de un anuncio: el riesgo grave manda sobre la etiqueta de precio. */
+export const nivelDe = (a: Analizado): Nivel => (a.banderas.some((b) => b.grave) ? 'riesgo' : a.etiqueta);
+
+export const NIVEL: Record<Nivel, { texto: string; color: string }> = {
+  chollo: { texto: 'Chollo', color: 'var(--color-chollo)' },
+  buen_precio: { texto: 'Buen precio', color: 'var(--color-bueno)' },
+  normal: { texto: 'Normal', color: 'var(--color-normal)' },
+  caro: { texto: 'Caro', color: 'var(--color-caro)' },
+  riesgo: { texto: 'Riesgo', color: 'var(--color-riesgo)' },
+};
 
 /** El servidor de imágenes de Milanuncios exige ?rule=…; usamos la miniatura en listas. */
 export function miniatura(u: string): string {
   return u.includes('images.milanuncios.com') ? u.replace(/rule=hw\d+(_\d+)?/, 'rule=hw396_70') : u;
 }
 
-/** Frase de decisión: por qué sí o por qué no, en una línea. */
-export function veredicto(a: Analizado, nube?: Nube): string {
+const TITULAR: Record<Nivel, string> = {
+  chollo: 'cómpralo.',
+  buen_precio: 'buena opción.',
+  normal: 'precio normal.',
+  caro: 'caro.',
+  riesgo: 'pregunta antes de comprar.',
+};
+
+/** Veredicto en dos partes: titular corto y detalle con la comparación frente a la mediana. */
+export function veredicto(a: Analizado, nube?: Nube): { titular: string; detalle: string } {
+  const nivel = nivelDe(a);
   const graves = a.banderas.filter((b) => b.grave);
-  if (graves.length) return `Cuidado: ${graves.map((b) => b.texto.toLowerCase()).join(' y ')}. Aunque el precio tiente, mejor descartarlo o preguntar antes.`;
-  const pct = a.vsMediana != null ? Math.round(Math.abs(a.vsMediana) * 100) : undefined;
-  const mercado = nube ? ` (mediana ${euros(nube.p50)} con ${nube.n} anuncios comparables)` : '';
-  switch (a.etiqueta) {
-    case 'chollo':
-      return `Compra recomendada: ${pct != null ? `${pct} % por debajo de la mediana` : 'precio por debajo del mercado'}${mercado} y sin señales de riesgo.`;
-    case 'buen_precio':
-      return `Buena opción: ${pct != null ? `${pct} % más barato que la mediana` : 'por debajo de la media'}${mercado}. Merece la pena si el estado te encaja.`;
-    case 'caro':
-      return `Caro: ${pct != null ? `${pct} % por encima de la mediana` : 'por encima del mercado'}${mercado}. Solo si ofrece algo especial o negocias bastante.`;
-    default:
-      return `Precio normal${mercado}. No es un chollo; negocia o espera algo mejor.`;
+  if (nivel === 'riesgo') {
+    const lista = graves.map((b) => b.texto.charAt(0).toLowerCase() + b.texto.slice(1)).join(' y ');
+    return { titular: TITULAR.riesgo, detalle: `Ojo: ${lista}. Aunque el precio tiente, mejor preguntar antes o descartarlo.` };
   }
+  const dif = nube ? Math.round(Math.abs(a.coste - nube.p50)) : undefined;
+  const menos = nube ? a.coste <= nube.p50 : true;
+  const detalle = nube && dif != null
+    ? `Cuesta ${euros(dif)} ${menos ? 'menos' : 'más'} que la mediana de ${nube.n} anuncios.`
+    : 'No hay anuncios suficientes para comparar con el mercado.';
+  return { titular: TITULAR[nivel], detalle };
 }

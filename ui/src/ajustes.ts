@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { FuenteId } from '@chollometro/core';
+import { aplicarTema, type Tema } from './tema';
 
 export interface Ajustes {
   fuentes: Record<FuenteId, boolean>;
   ebayClientId: string;
   ebayClientSecret: string;
   ultimaBusqueda: string;
+  tema: Tema;
+  vista: 'lista' | 'tabla' | 'mercado';
 }
 
 const POR_DEFECTO: Ajustes = {
@@ -13,6 +16,8 @@ const POR_DEFECTO: Ajustes = {
   ebayClientId: '',
   ebayClientSecret: '',
   ultimaBusqueda: '',
+  tema: 'sistema',
+  vista: 'lista',
 };
 const CLAVE = 'chollometro.ajustes.v1';
 
@@ -28,5 +33,6 @@ function cargar(): Ajustes {
 export function useAjustes(): [Ajustes, (c: Partial<Ajustes>) => void] {
   const [a, setA] = useState<Ajustes>(cargar);
   useEffect(() => localStorage.setItem(CLAVE, JSON.stringify(a)), [a]);
+  useEffect(() => aplicarTema(a.tema), [a.tema]);
   return [a, (c) => setA((x) => ({ ...x, ...c }))];
 }

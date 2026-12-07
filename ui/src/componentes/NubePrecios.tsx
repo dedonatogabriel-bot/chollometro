@@ -1,6 +1,6 @@
 import type { Analizado, Nube } from '@chollometro/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ETIQUETA, euros } from '../formato';
+import { euros, NIVEL as ETIQUETA, nivelDe } from '../formato';
 
 function useAncho<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
@@ -51,7 +51,7 @@ export function NubePrecios({ datos, nube, activo, onElegir, alto = 150 }: { dat
         ))}
         <text x={x(nube.p50)} y={base + 22} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#38bdf8" style={{ display: Math.abs(x(nube.p50) - x(nube.p25)) < 70 || Math.abs(x(nube.p75) - x(nube.p50)) < 70 ? 'none' : undefined }}>mediana {euros(nube.p50)}</text>
         {puntos.map(({ a, cx, cy }) => (
-          <circle key={a.anuncio.id} cx={cx} cy={cy} r={act && a === act.a ? 0 : r} fill={ETIQUETA[a.etiqueta].color} fillOpacity={a.banderas.some((b) => b.grave) ? 0.35 : 0.85} onClick={() => onElegir?.(a)} style={{ cursor: onElegir ? 'pointer' : 'default' }}>
+          <circle key={a.anuncio.id} cx={cx} cy={cy} r={act && a === act.a ? 0 : r} fill={ETIQUETA[nivelDe(a)].color} fillOpacity={a.banderas.some((b) => b.grave) ? 0.35 : 0.85} onClick={() => onElegir?.(a)} style={{ cursor: onElegir ? 'pointer' : 'default' }}>
             <title>{`${a.anuncio.titulo} · ${euros(a.coste)} · nota ${a.nota}`}</title>
           </circle>
         ))}
