@@ -43,7 +43,7 @@ export function Fila({ a, nube, grupo, activa, escritorio, marca, visto, onClick
       id={id}
       data-fila
       style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-      onPointerDown={onDeslizar && !escritorio ? (e) => { x0.current = { x: e.clientX, y: e.clientY }; arrastro.current = false; } : undefined}
+      onPointerDown={onDeslizar && !escritorio ? (e) => { arrastro.current = false; x0.current = e.clientX < 32 || e.clientX > window.innerWidth - 32 ? undefined : { x: e.clientX, y: e.clientY }; /* los bordes son del gesto «Atrás» del sistema */ } : undefined}
       onPointerMove={onDeslizar && !escritorio ? (e) => {
         if (!x0.current) return;
         const mx = e.clientX - x0.current.x;

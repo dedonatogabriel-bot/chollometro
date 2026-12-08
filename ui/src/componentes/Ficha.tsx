@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, ExternalLink, X } fr
 import { euros, hace, nivelDe, NOMBRE_ESTADO, NOMBRE_FUENTE, veredicto } from '../formato';
 import { Nota } from './Nota';
 import { NubePrecios } from './NubePrecios';
+import { useCapaAtras } from '../atras';
 import { useEscritorio } from '../useEscritorio';
 import { Foto, Fuente, Insignia } from './Pieza';
 import { ReglaMercado } from './ReglaMercado';
@@ -72,6 +73,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
   const pesos = PESOS[perfil];
 
   const pc = useEscritorio();
+  useCapaAtras(ampliada, () => setAmpliada(false));
   const [verMas, setVerMas] = useState(false);
   const nv = nivelDe(a);
   const vd = veredicto(a, nube);

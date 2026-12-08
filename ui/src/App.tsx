@@ -16,6 +16,7 @@ import { FranjaMercado, Mercado } from './componentes/Mercado';
 import { Comparar, Tabla } from './componentes/Tabla';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { atras, useCapaAtras } from './atras';
 import { Inicio, SinResultados } from './componentes/Estados';
 import { Navegacion, type Seccion } from './componentes/Navegacion';
 import { resultadosDemo } from './demo';
@@ -225,27 +226,29 @@ export function App() {
   };
 
   const fichaMovilAhora = !escritorio && seccion === 'buscar' && !!selId;
-  // Historial: «atrás» cierra la ficha o la sección, no la app.
+  // «Atrás»: en Android, pila propia de capas (ver atras.ts); en la web, historial del navegador.
+  const nativo = Capacitor.isNativePlatform();
+  useCapaAtras(nativo && fichaMovilAhora, () => setSelId(undefined));
+  useCapaAtras(nativo && seccion !== 'buscar', () => setSeccion('buscar'));
   useEffect(() => {
-    if (!fichaMovilAhora) return;
+    if (nativo || !fichaMovilAhora) return;
     history.pushState({ ficha: 1 }, '');
-    const atras = () => setSelId(undefined);
-    window.addEventListener('popstate', atras, { once: true });
-    return () => window.removeEventListener('popstate', atras);
-  }, [fichaMovilAhora]);
+    const volver = () => setSelId(undefined);
+    window.addEventListener('popstate', volver, { once: true });
+    return () => window.removeEventListener('popstate', volver);
+  }, [nativo, fichaMovilAhora]);
   useEffect(() => {
-    if (seccion === 'buscar') return;
+    if (nativo || seccion === 'buscar') return;
     history.pushState({ seccion }, '');
-    const atras = () => setSeccion('buscar');
-    window.addEventListener('popstate', atras, { once: true });
-    return () => window.removeEventListener('popstate', atras);
-  }, [seccion]);
-  // Botón «atrás» de Android.
+    const volver = () => setSeccion('buscar');
+    window.addEventListener('popstate', volver, { once: true });
+    return () => window.removeEventListener('popstate', volver);
+  }, [nativo, seccion]);
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    const h = CapApp.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else void CapApp.exitApp(); });
+    if (!nativo) return;
+    const h = CapApp.addListener('backButton', () => { if (!atras()) void CapApp.exitApp(); });
     return () => void h.then((x) => x.remove());
-  }, []);
+  }, [nativo]);
   // Conserva el scroll de la lista al volver de la ficha en móvil.
   useEffect(() => {
     if (fichaMovilAhora) return;
@@ -350,7 +353,7 @@ export function App() {
   );
 
   const detalle = sel ? (
-    <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => (escritorio ? setSelId(undefined) : history.back())} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
+    <Ficha cargandoDetalle={det === 'cargando'} a={sel} todos={analisis.analizados} nube={analisis.grupos[sel.grupo] ?? nube} perfil={perfil} referencia={analisis.referencia} onVolver={() => (escritorio || Capacitor.isNativePlatform() ? setSelId(undefined) : history.back())} onAbrir={() => plat.abrir(sel.anuncio.url)} onElegir={(a) => setSelId(a.anuncio.id)} />
   ) : nube ? (
     <Mercado analisis={analisis} grupoSel={grupoSel} onGrupo={setGrupoSel} onElegir={(a) => setSelId(a.anuncio.id)} plat={plat} rango={rango} onRango={setRango} consulta={buscado} />
   ) : (

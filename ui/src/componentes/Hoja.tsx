@@ -1,12 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useCapaAtras } from '../atras';
 
 /**
  * Hoja sobre Radix Dialog: inferior en móvil (radio 22 px) o lateral derecha en PC.
  * Se anima 250 ms y respeta prefers-reduced-motion (ver estilo.css).
  */
 export function Hoja({ abierta, onCerrar, titulo, lado = 'abajo', ancho = 480, children }: { abierta: boolean; onCerrar: () => void; titulo: string; lado?: 'abajo' | 'derecha'; ancho?: number; children: ReactNode }) {
+  useCapaAtras(abierta, onCerrar);
   return (
     <Dialog.Root open={abierta} onOpenChange={(o) => !o && onCerrar()}>
       <Dialog.Portal>
