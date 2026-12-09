@@ -39,7 +39,8 @@ jobs:
       - run: npx cap sync android
         working-directory: android
       - name: Comprobar que el plugin nativo App (botón Atrás) va en el APK
-        run: grep -q "capacitor-app" android/nativo/app/capacitor.build.gradle || { echo "::error::Falta @capacitor/app en android/package.json: sin él, Atrás cierra la app"; exit 1; }
+        run: |
+          grep -q "capacitor-app" android/nativo/app/capacitor.build.gradle || { echo "::error::Falta @capacitor/app en android/package.json (sin él, Atrás cierra la app)"; exit 1; }
       - run: ./gradlew --no-daemon assembleDebug
         working-directory: android/nativo
       - uses: actions/upload-artifact@v4
