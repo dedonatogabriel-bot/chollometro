@@ -85,7 +85,7 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
   const ojo = [...a.banderas.map((b) => b.texto), ...a.chips.filter((c) => c.tono === 'malo' && !a.banderas.some((b) => c.texto.replace(/^⚠\s*/, '') === b.texto)).map((c) => c.texto.replace(/^⚠\s*/, ''))];
   const copiar = () => void navigator.clipboard.writeText(oferta.mensaje).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); });
   const abrir = (
-    <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-lima px-4 text-sm font-bold text-sobrelima hover:brightness-105 md:w-auto md:min-w-80" onClick={onAbrir}>
+    <button className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-lima px-4 text-[15px] font-bold text-sobrelima hover:brightness-105 md:w-auto md:min-w-80" onClick={onAbrir}>
       Abrir el anuncio en {NOMBRE_FUENTE[x.fuente]} <ExternalLink size={15} />
     </button>
   );
@@ -237,9 +237,9 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
 
       </div>
 
-      <div data-pie-ficha className="pie-seguro z-20 flex shrink-0 gap-2 border-t border-borde bg-panel p-2 md:justify-end md:px-3">
+      <div data-pie-ficha className="pie-seguro-holgado z-20 flex shrink-0 gap-2 border-t border-borde bg-panel p-2 md:justify-end md:px-3">
         {!pc && oferta.negociable && (
-          <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm font-semibold" onClick={copiar}>
+          <button className="flex min-h-12 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm font-semibold" onClick={copiar}>
             {copiado ? <Check size={15} /> : <Copy size={15} />}{copiado ? 'Copiado' : 'Copiar mensaje'}
           </button>
         )}

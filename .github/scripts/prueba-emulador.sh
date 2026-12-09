@@ -25,4 +25,10 @@ adb forward tcp:9222 "localabstract:$SOCK"
 node .github/scripts/prueba-atras.mjs 9222 2>&1 | tee salida-emulador/atras.txt
 R=${PIPESTATUS[0]}
 adb exec-out screencap -p > salida-emulador/pantalla-atras.png
-exit "$R"
+
+# Pie fijo de la ficha: botón «Abrir el anuncio en…» entero, sobre la barra del sistema.
+node .github/scripts/prueba-pie.mjs 9222 2>&1 | tee salida-emulador/pie.txt
+P=${PIPESTATUS[0]}
+adb exec-out screencap -p > salida-emulador/pantalla-pie.png
+[ "$R" -ne 0 ] && exit "$R"
+exit "$P"

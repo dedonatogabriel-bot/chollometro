@@ -401,7 +401,7 @@ export function App() {
   );
 
   return (
-    <div className="mx-auto flex h-dvh max-w-[1920px] flex-col md:flex-row">
+    <div className="mx-auto flex h-full max-w-[1920px] flex-col md:flex-row">
       {escritorio && <Navegacion escritorio seccion={seccion} onSeccion={setSeccion} pendientes={pendientes} noche={noche} onTema={() => setAj({ tema: noche ? 'dia' : 'noche' })} />}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {fichaMovil ? (
