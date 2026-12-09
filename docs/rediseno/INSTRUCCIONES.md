@@ -201,7 +201,8 @@ Orden móvil: foto, resumen, regla, a favor y ojo, resto con scroll.
 - «Negociación»: mostrá oferta y motivos. Mostrá siempre `oferta.mensaje`.
 - «Dónde está frente al mercado»: nube, P10–P90, posición y ahorro.
 - Conservá datos, descripción, aviso de carga y enlace a Back Market.
-- Móvil: barra fija con Copiar mensaje y «Abrir el anuncio en {fuente}».
+- Pie fijo (fuera del scroll, móvil y PC) con «Abrir el anuncio en {fuente}»; en móvil también Copiar mensaje.
+- Descripción en su propio bloque, justo bajo el veredicto y encima de A favor / Ojo con (se recorta a 6 líneas con «Ver descripción completa»).
 - Renderizá un solo botón «Abrir el anuncio en».
 - Visor: conservá teclado. Añadí deslizar y pellizcar para ampliar.
 

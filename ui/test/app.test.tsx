@@ -57,4 +57,30 @@ describe('App', () => {
     expect(screen.getByText('Negociación')).toBeTruthy();
     expect(screen.getByText(/Abrir el anuncio en/)).toBeTruthy();
   });
+
+  it('la ficha deja el botón de abrir en un pie fijo fuera del scroll y sube la descripción bajo el veredicto', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(screen.getAllByText('iPhone 13 128GB').length).toBeGreaterThan(0));
+    await user.click(screen.getAllByText('iPhone 13 128GB')[0]!);
+    await screen.findByText(/Cómo se calcula la nota/);
+    const abrir = screen.getByRole('button', { name: /Abrir el anuncio en/ });
+    const pie = abrir.closest('[data-pie-ficha]')!;
+    expect(pie).toBeTruthy();
+    // el pie es hermano del área con scroll, no está dentro: siempre visible
+    expect(pie.closest('[data-ficha-scroll]')).toBeNull();
+    expect(pie.className).not.toMatch(/\bfixed\b/);
+    expect(screen.getByText('Batería 90%')).toBeTruthy();
+    const desc = screen.getByText('Descripción');
+    {
+      const veredicto = screen.getByText(/Veredicto/);
+      const datos = screen.getByText('Datos del anuncio');
+      expect(veredicto.compareDocumentPosition(desc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(desc.compareDocumentPosition(datos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const favor = screen.queryByText('A favor') ?? screen.queryByText('Ojo con');
+      if (favor) expect(desc.compareDocumentPosition(favor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
 });

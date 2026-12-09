@@ -75,6 +75,8 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
   const pc = useEscritorio();
   useCapaAtras(ampliada, () => setAmpliada(false));
   const [verMas, setVerMas] = useState(false);
+  const [descCompleta, setDescCompleta] = useState(false);
+  const descLarga = (x.descripcion?.length ?? 0) > 320 || (x.descripcion?.split('\n').length ?? 0) > 6;
   const nv = nivelDe(a);
   const vd = veredicto(a, nube);
   const comps = ORDEN.filter((k) => a.componentes[k] != null && pesos[k] > 0).sort((p, q) => pesos[q] - pesos[p]);
@@ -83,19 +85,20 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
   const ojo = [...a.banderas.map((b) => b.texto), ...a.chips.filter((c) => c.tono === 'malo' && !a.banderas.some((b) => c.texto.replace(/^⚠\s*/, '') === b.texto)).map((c) => c.texto.replace(/^⚠\s*/, ''))];
   const copiar = () => void navigator.clipboard.writeText(oferta.mensaje).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); });
   const abrir = (
-    <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-lima px-4 text-sm font-bold text-sobrelima hover:brightness-105" onClick={onAbrir}>
+    <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-lima px-4 text-sm font-bold text-sobrelima hover:brightness-105 md:w-auto md:min-w-80" onClick={onAbrir}>
       Abrir el anuncio en {NOMBRE_FUENTE[x.fuente]} <ExternalLink size={15} />
     </button>
   );
 
   return (
-    <section className="entra min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-fondo">
+    <section className="entra flex min-h-0 min-w-0 flex-1 flex-col bg-fondo">
       {ampliada && x.fotos.length > 0 && <Visor fotos={x.fotos} inicio={foto} onCambiar={setFoto} onCerrar={() => setAmpliada(false)} />}
+      <div data-ficha-scroll className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-borde bg-fondo/90 px-2 py-1 backdrop-blur">
         <button onClick={onVolver} aria-label="Volver a resultados" className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-texto md:hidden"><ArrowLeft size={18} /> Resultados</button>
         <span className="ml-auto pr-2 text-xs text-tenue"><Fuente f={x.fuente} /></span>
       </div>
-      <div className="space-y-4 p-3 pb-28 md:pb-8">
+      <div className="space-y-4 p-3 pb-6 md:pb-8">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div className="overflow-hidden rounded-[14px] border border-borde bg-panel">
             <button type="button" aria-label="Ampliar foto" className="block w-full cursor-zoom-in" onClick={() => setAmpliada(true)}>
@@ -130,6 +133,14 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
               <strong>Veredicto: {vd.titular}</strong> {vd.detalle}
             </p>
 
+            {x.descripcion && (
+              <div className="rounded-[14px] border border-borde bg-panel p-3">
+                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-tenue">Descripción</h3>
+                <p className={`whitespace-pre-line text-sm leading-relaxed ${descLarga && !descCompleta ? 'line-clamp-6' : ''}`}>{x.descripcion}</p>
+                {descLarga && <button className="mt-1 min-h-11 text-xs font-semibold text-tenue underline" onClick={() => setDescCompleta(!descCompleta)}>{descCompleta ? 'Ver menos' : 'Ver descripción completa'}</button>}
+              </div>
+            )}
+
             {(favor.length > 0 || ojo.length > 0) && (
               <div className="grid gap-3 sm:grid-cols-2">
                 {favor.length > 0 && (
@@ -146,7 +157,6 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
                 )}
               </div>
             )}
-            {pc && abrir}
           </div>
         </div>
 
@@ -220,20 +230,21 @@ export function Ficha({ cargandoDetalle, a, todos, nube, perfil, referencia, onV
                 {x.vendedor?.profesional && <><dt className="text-tenue">Tipo</dt><dd>Profesional</dd></>}
                 <dt className="text-tenue">Fuente</dt><dd>{NOMBRE_FUENTE[x.fuente]}</dd>
               </dl>
-              {x.descripcion && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-tenue">{x.descripcion}</p>}
             </div>
           </div>
         </div>
       </div>
 
-      {!pc && <div className="pie-seguro fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borde bg-panel p-2 md:hidden">
-        {oferta.negociable && (
+      </div>
+
+      <div data-pie-ficha className="pie-seguro z-20 flex shrink-0 gap-2 border-t border-borde bg-panel p-2 md:justify-end md:px-3">
+        {!pc && oferta.negociable && (
           <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm font-semibold" onClick={copiar}>
             {copiado ? <Check size={15} /> : <Copy size={15} />}{copiado ? 'Copiado' : 'Copiar mensaje'}
           </button>
         )}
-        <div className="min-w-0 flex-1">{abrir}</div>
-      </div>}
+        <div className="min-w-0 flex-1 md:flex-none">{abrir}</div>
+      </div>
     </section>
   );
 }
