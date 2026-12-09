@@ -17,3 +17,12 @@ if ! adb shell pidof es.chollometro.app >/dev/null; then
 fi
 grep -E "Capacitor|chollometro" salida-emulador/logcat.txt | tail -40
 echo "La app arranca y sigue abierta en el emulador."
+
+# Botón Atrás: abrir ficha (y visor de fotos) y volver a la lista sin salir de la app.
+SOCK=$(adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | head -1)
+if [ -z "$SOCK" ]; then echo "::error::No encuentro el devtools del WebView"; exit 1; fi
+adb forward tcp:9222 "localabstract:$SOCK"
+node .github/scripts/prueba-atras.mjs 9222 2>&1 | tee salida-emulador/atras.txt
+R=${PIPESTATUS[0]}
+adb exec-out screencap -p > salida-emulador/pantalla-atras.png
+exit "$R"

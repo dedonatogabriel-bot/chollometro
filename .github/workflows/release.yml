@@ -36,6 +36,8 @@ jobs:
         run: cd extension/dist && zip -qr "$GITHUB_WORKSPACE/chollometro-extension-${CHOLLO_VERSION}.zip" .
       - run: npx cap sync android
         working-directory: android
+      - name: Comprobar que el plugin nativo App (botón Atrás) va en el APK
+        run: grep -q "capacitor-app" android/nativo/app/capacitor.build.gradle || { echo "::error::Falta @capacitor/app en android/package.json: sin él, Atrás cierra la app"; exit 1; }
       - name: Descifrar la clave de firma
         env:
           PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
