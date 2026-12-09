@@ -3,6 +3,13 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "scripts": { "diagnostico": "tsx src/diagnostico.ts", "revisar": "tsx src/revisar.ts", "latido": "tsx src/latido.ts" },
-  "dependencies": { "@chollometro/core": "*" }
+  "scripts": {
+    "diagnostico": "tsx src/diagnostico.ts",
+    "revisar": "tsx src/revisar.ts",
+    "latido": "tsx src/latido.ts",
+    "probar-ebay": "tsx src/probar-ebay.ts"
+  },
+  "dependencies": {
+    "@chollometro/core": "*"
+  }
 }

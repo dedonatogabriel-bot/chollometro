@@ -22,8 +22,8 @@ jobs:
       - run: npm run diagnostico
         env:
           CONSULTA: ${{ inputs.consulta || 'iphone 13' }}
-          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
-          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+          EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}
           EXIGIR_WALLAPOP: '1'
       - uses: actions/upload-artifact@v4
         if: always()

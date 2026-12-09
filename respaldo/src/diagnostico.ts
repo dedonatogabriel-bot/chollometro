@@ -7,6 +7,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { diagnosticar, informeMarkdown, type HttpFn } from '@chollometro/core';
 import { httpNode } from './http-node';
+import { clavesEbayEntorno } from './claves';
 
 const salida = join(process.cwd(), 'salida');
 mkdirSync(salida, { recursive: true });
@@ -27,7 +28,7 @@ const consulta = process.env.CONSULTA || 'iphone 13';
 const inf = await diagnosticar(
   {
     http,
-    claves: { ebayClientId: process.env.EBAY_CLIENT_ID, ebayClientSecret: process.env.EBAY_CLIENT_SECRET },
+    claves: clavesEbayEntorno(),
   },
   { entorno: 'GitHub Actions (servidor, EE. UU.)', consulta, alLlegar: (f) => console.log(`${f.ok ? 'OK ' : 'ERR'} ${f.fuente}/${f.metodo} ${f.ms} ms ${f.resultados} ${f.error ?? ''}`) },
 );

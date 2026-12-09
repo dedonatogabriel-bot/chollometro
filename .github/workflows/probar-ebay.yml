@@ -1,0 +1,22 @@
+name: Probar eBay
+# Prueba a mano la API de eBay con los secretos EBAY_APP_ID y EBAY_CERT_ID.
+# Actions → «Probar eBay» → Run workflow. El resultado sale en el log y en el resumen del job (sin mostrar las claves).
+on:
+  workflow_dispatch:
+    inputs:
+      consulta: { description: 'Búsqueda de prueba', default: 'iphone 13' }
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run probar-ebay -w respaldo
+        env:
+          CONSULTA: ${{ inputs.consulta || 'iphone 13' }}
+          EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+          EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}

@@ -1,6 +1,7 @@
 /** Latido semanal: dice que el respaldo sigue vivo y qué fuentes responden desde servidor. */
 import { CLAVE_GUARDADAS, CLAVE_SYNC, diagnosticar, leerEstado, nombreFuente, sincronizarAlmacen } from '@chollometro/core';
 import { httpNode } from './http-node';
+import { clavesEbayEntorno } from './claves';
 import { enviarNtfy } from './ntfy';
 
 const token = process.env.DATOS_TOKEN;
@@ -10,7 +11,7 @@ const almacen = { leer: (k: string) => kv.get(k) ?? null, escribir: (k: string, 
 
 const sync = token ? await sincronizarAlmacen(almacen, httpNode) : undefined;
 const busquedas = leerEstado(kv.get(CLAVE_GUARDADAS)).busquedas.filter((b) => b.activa).length;
-const inf = await diagnosticar({ http: httpNode, claves: { ebayClientId: process.env.EBAY_CLIENT_ID, ebayClientSecret: process.env.EBAY_CLIENT_SECRET } }, { entorno: 'GitHub Actions', consulta: 'iphone 13' });
+const inf = await diagnosticar({ http: httpNode, claves: clavesEbayEntorno() }, { entorno: 'GitHub Actions', consulta: 'iphone 13' });
 const ok = [...new Set(inf.filas.filter((f) => f.ok).map((f) => nombreFuente(f.fuente)))];
 const texto = [
   `Respaldo en marcha. ${busquedas} búsquedas activas.`,

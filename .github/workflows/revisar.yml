@@ -22,5 +22,5 @@ jobs:
         env:
           DATOS_TOKEN: ${{ secrets.DATOS_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
-          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+          EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}

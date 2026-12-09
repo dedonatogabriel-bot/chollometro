@@ -5,6 +5,7 @@
  */
 import { CLAVE_GUARDADAS, CLAVE_SYNC, fusionarRevisiones, leerEstado, PLAN_SERVIDOR, revisarTodas, sincronizarAlmacen } from '@chollometro/core';
 import { httpNode } from './http-node';
+import { clavesEbayEntorno } from './claves';
 import { enviarNtfy } from './ntfy';
 
 const token = process.env.DATOS_TOKEN;
@@ -28,7 +29,7 @@ const fallo = (r: { error?: string }, que: string) => {
 if (fallo(await sincronizarAlmacen(almacen, httpNode), 'Sincronizar (bajada)')) {
   const estado = leerEstado(kv.get(CLAVE_GUARDADAS));
   console.log(`${estado.busquedas.filter((b) => b.activa).length} búsquedas activas`);
-  const claves = { ebayClientId: process.env.EBAY_CLIENT_ID || undefined, ebayClientSecret: process.env.EBAY_CLIENT_SECRET || undefined };
+  const claves = clavesEbayEntorno();
   const r = await revisarTodas(estado, { http: httpNode, claves }, { plan: PLAN_SERVIDOR, entorno: 'servidor', metodos: ['http'], pausaMs: 2500, origen: 'servidor' });
   kv.set(CLAVE_GUARDADAS, JSON.stringify(fusionarRevisiones(leerEstado(kv.get(CLAVE_GUARDADAS)), r.estado)));
   console.log(`Revisadas ${r.revisadas}; avisos: ${r.avisos.length}`);

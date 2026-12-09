@@ -36,8 +36,8 @@ export function Ajustes({ aj, onAj, sync, sincronizando, onToken, onSincronizar,
         <Caja titulo="Claves de eBay">
           <p className="mb-2 text-[13px] text-tenue">Se guardan solo en este dispositivo. Nunca las pegues en un chat.</p>
           <div className="grid gap-2">
-            <input className={`${entrada} w-full`} placeholder="Client ID (producción)" value={aj.ebayClientId} onChange={(e) => onAj({ ebayClientId: e.target.value.trim() })} autoComplete="off" spellCheck={false} />
-            <input className={`${entrada} w-full`} type="password" placeholder="Client Secret (producción)" value={aj.ebayClientSecret} onChange={(e) => onAj({ ebayClientSecret: e.target.value.trim() })} autoComplete="off" />
+            <input className={`${entrada} w-full`} placeholder="App ID / Client ID (producción)" value={aj.ebayClientId} onChange={(e) => onAj({ ebayClientId: e.target.value.trim() })} autoComplete="off" spellCheck={false} />
+            <input className={`${entrada} w-full`} type="password" placeholder="Cert ID / Client Secret (producción)" value={aj.ebayClientSecret} onChange={(e) => onAj({ ebayClientSecret: e.target.value.trim() })} autoComplete="off" />
           </div>
         </Caja>
 

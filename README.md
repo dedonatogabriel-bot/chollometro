@@ -83,8 +83,9 @@ Nada se compila en local; basta con una cuenta de GitHub.
    - Ejecuta el workflow **"Crear clave de firma del APK"** (Actions → Run workflow). Genera la keystore dentro
      de Actions, la cifra con AES-256 y guarda solo `android/firma.jks.enc` en el repo.
    - Si ya existía `android/firma.jks.enc`, consérvalo: cambiar la firma obliga a desinstalar la app.
-3. **eBay (opcional):** secretos `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` (keyset de producción de
-   [developer.ebay.com](https://developer.ebay.com/my/keys)).
+3. **eBay (opcional):** secretos `EBAY_APP_ID` (App ID / Client ID) y `EBAY_CERT_ID` (Cert ID / Client Secret)
+   del keyset de **producción** de [developer.ebay.com](https://developer.ebay.com/my/keys). Compruébalos con el
+   workflow **"Probar eBay"** (Actions → Run workflow). Los nombres antiguos `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` también valen en el código.
 4. **Sincronización y respaldo (opcional, recomendable):**
    - Crea un repo **privado** `chollometro-datos` (vacío).
    - Crea un token fine-grained (Settings → Developer settings → Fine-grained tokens) solo sobre ese repo con
@@ -103,6 +104,7 @@ Nada se compila en local; basta con una cuenta de GitHub.
 | `diagnostico.yml` | diario | prueba real de las fuentes desde servidor; si falla, correo y aviso ntfy |
 | `revisar.yml` | cada hora | revisa tus búsquedas guardadas desde servidor (Wallapop, Vinted, eBay) |
 | `latido.yml` | lunes | «sigo vivo» por ntfy y reactiva los workflows programados (GitHub los apaga a los 60 días sin actividad) |
+| `probar-ebay.yml` | a mano | prueba la API de eBay con los secretos y muestra el resultado en el log |
 | `crear-firma.yml` | una vez | crea la clave de firma cifrada |
 
 ### Desarrollo
@@ -122,7 +124,7 @@ El repo es público: **ninguna clave va en el código**. O son secretos de GitHu
 | Secreto | Para qué |
 |---|---|
 | `ANDROID_KEYSTORE_PASSWORD` | Descifrar `android/firma.jks.enc` y firmar el APK |
-| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | API Browse de eBay en el diagnóstico y el respaldo |
+| `EBAY_APP_ID`, `EBAY_CERT_ID` | API Browse de eBay en el diagnóstico, el latido, el respaldo y «Probar eBay» |
 | `DATOS_TOKEN` | Token de `chollometro-datos` para la revisión de respaldo |
 | `NTFY_TOPIC` | Tema secreto de ntfy para los avisos push del servidor |
 
