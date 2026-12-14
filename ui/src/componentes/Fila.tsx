@@ -80,7 +80,7 @@ export function Fila({ a, nube, grupo, activa, escritorio, marca, visto, onClick
               meta.filter(Boolean).map((m) => <span key={m}>{m}</span>)
             )}
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: COLOR_FUENTE[x.fuente] }} />{NOMBRE_FUENTE[x.fuente]}</span>
-            {escritorio && x.ubicacion && <span className="max-w-[110px] truncate">{x.ubicacion}</span>}
+            {x.distanciaKm != null ? <span>{x.distanciaKm < 10 ? x.distanciaKm.toFixed(1) : Math.round(x.distanciaKm)} km</span> : escritorio && x.ubicacion && <span className="max-w-[110px] truncate">{x.ubicacion}</span>}
             {x.publicado && <span>{hace(x.publicado).replace('hace ', '').replace(' min', ' min').replace(' h', ' h').replace(' d', ' d')}</span>}
           </div>
         </div>

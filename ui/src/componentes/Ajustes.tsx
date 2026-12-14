@@ -1,4 +1,4 @@
-import { vaciarCache } from '@chollometro/core';
+import { ubicacionDePostal, vaciarCache } from '@chollometro/core';
 import type { AjustesSync } from '@chollometro/core';
 import { Activity } from 'lucide-react';
 import type { Ajustes as TAjustes } from '../ajustes';
@@ -32,6 +32,22 @@ export function Ajustes({ aj, onAj, sync, sincronizando, onToken, onSincronizar,
             <button className={`${entrada} flex w-full items-center gap-2 text-left`} onClick={onFuentes}><Activity size={18} /> Estado de las fuentes</button>
           </Caja>
         )}
+
+        <Caja titulo="Mi zona">
+          <p className="mb-2 text-[13px] text-tenue">
+            Wallapop busca solo dentro del radio.{' '}
+            {ubicacionDePostal(aj.cp) ? `Zona: ${ubicacionDePostal(aj.cp)!.nombre}.` : 'Código postal no reconocido.'} Las demás fuentes no dicen la distancia: sus anuncios se mantienen.
+          </p>
+          <div className="flex gap-2">
+            <input className={`${entrada} w-28`} inputMode="numeric" maxLength={5} aria-label="Código postal" placeholder="15002" value={aj.cp} onChange={(e) => onAj({ cp: e.target.value.replace(/\D/g, '') })} />
+            <select className={`${entrada} flex-1`} aria-label="Radio" value={aj.radioKm} onChange={(e) => onAj({ radioKm: Number(e.target.value) })}>
+              {[10, 25, 50, 100, 200, 500].map((k) => <option key={k} value={k}>{k} km</option>)}
+            </select>
+          </div>
+          <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-[14px] font-medium">
+            <input type="checkbox" checked={aj.soloCerca} onChange={(e) => onAj({ soloCerca: e.target.checked })} className="size-4" /> Ocultar lo que está más lejos del radio
+          </label>
+        </Caja>
 
         <Caja titulo="Claves de eBay">
           <p className="mb-2 text-[13px] text-tenue">Se guardan solo en este dispositivo. Nunca las pegues en un chat.</p>

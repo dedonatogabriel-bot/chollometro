@@ -1,6 +1,6 @@
 import type { Perfil } from '@chollometro/core';
 
-export type Orden = 'nota' | 'precio' | 'recientes';
+export type Orden = 'nota' | 'precio' | 'recientes' | 'cerca';
 export type Corte = 'todos' | 'buenos' | 'chollos' | 'favoritos';
 
 export interface EstadoFiltros {

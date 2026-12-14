@@ -1,4 +1,4 @@
-import { analizar, buscarEnTodas, FUENTES, juntarAnuncios } from '@chollometro/core';
+import { analizar, buscarEnTodas, FUENTES, juntarAnuncios, ubicacionDePostal } from '@chollometro/core';
 import type { Analizado, BusquedaGuardada, DetalleAnuncio, Marca, Filtros, FuenteId, ResultadoFuente } from '@chollometro/core';
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -100,6 +100,11 @@ export function App() {
     [plat, aj.ebayClientId, aj.ebayClientSecret],
   );
 
+  const filtrosZona = useMemo<Filtros>(() => {
+    const u = ubicacionDePostal(aj.cp);
+    return u ? { lat: u.lat, lon: u.lon, radioKm: aj.radioKm } : {};
+  }, [aj.cp, aj.radioKm]);
+
   const buscar = useCallback(
     async (forzar = false) => {
       const q = consulta.trim();
@@ -115,7 +120,7 @@ export function App() {
       setTotal(undefined);
       setAj({ ultimaBusqueda: q });
       const t0 = performance.now();
-      const filtros: Filtros = { precioMin: min ? Number(min) : undefined, precioMax: max ? Number(max) : undefined };
+      const filtros: Filtros = { precioMin: min ? Number(min) : undefined, precioMax: max ? Number(max) : undefined, ...filtrosZona };
       const activas = (Object.keys(aj.fuentes) as FuenteId[]).filter((x) => aj.fuentes[x]);
       await buscarEnTodas(q, filtros, ctx, {
         fuentes: activas,
@@ -131,7 +136,7 @@ export function App() {
         setBuscando(false);
       }
     },
-    [consulta, ctx, plat, min, max, aj.fuentes, setAj],
+    [consulta, ctx, plat, min, max, aj.fuentes, setAj, filtrosZona],
   );
 
   const [verDescartados, setVerDescartados] = useState(false);
@@ -161,13 +166,15 @@ export function App() {
     if (!verDescartados) l = l.filter((a) => marcas?.[a.anuncio.id]?.e !== 'descartado');
     if (corte === 'favoritos') l = l.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
+    if (aj.soloCerca && filtrosZona.lat != null) l = l.filter((a) => a.anuncio.distanciaKm == null || a.anuncio.distanciaKm <= aj.radioKm);
     if (corte === 'chollos') l = l.filter((a) => a.etiqueta === 'chollo');
     if (corte === 'buenos') l = l.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio');
     const o = [...l];
     if (orden === 'precio') o.sort((a, b) => a.coste - b.coste);
+    else if (orden === 'cerca') o.sort((a, b) => (a.anuncio.distanciaKm ?? Infinity) - (b.anuncio.distanciaKm ?? Infinity));
     else if (orden === 'recientes') o.sort((a, b) => (b.anuncio.publicado ?? 0) - (a.anuncio.publicado ?? 0));
     return o;
-  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango]);
+  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango, aj.soloCerca, aj.radioKm, filtrosZona]);
 
   const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
   // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
@@ -205,7 +212,7 @@ export function App() {
   const guardarBusqueda = async () => {
     const q = (buscado || consulta).trim();
     if (!q) return;
-    const filtros: Filtros = { ...(min ? { precioMin: parseFloat(min) } : {}), ...(max ? { precioMax: parseFloat(max) } : {}) };
+    const filtros: Filtros = { ...(min ? { precioMin: parseFloat(min) } : {}), ...(max ? { precioMax: parseFloat(max) } : {}), ...filtrosZona };
     await gd.guardar({ consulta: q, filtros, perfil, fuentes: FUENTES.filter((x) => aj.fuentes[x.id]).map((x) => x.id), precioObjetivo: nube ? Math.round(nube.p25) : undefined });
     setAviso(`Guardada. Aviso si sale algo por ${nube ? euros(Math.round(nube.p25)) : 'debajo de tu precio'} o un chollo; puedes cambiar el precio aquí.`);
     setSeccion('guardadas');
