@@ -1,5 +1,7 @@
-## Chollómetro 0.8.1 — Distancia de los anuncios de Wallapop
+## Chollómetro 0.8.1 — Wallapop: búsquedas sin anuncios y distancia
 
+- Si Wallapop no tiene nada dentro de tu radio, la búsqueda al momento enseña los anuncios del resto de España que admiten envío, y te lo avisa. En la 0.8.0 solo salía «respondió sin anuncios».
+- Las búsquedas guardadas y sus avisos siguen limitados a tu radio.
 - Los anuncios de Wallapop ya muestran a cuántos kilómetros están. Wallapop no envía la distancia, así que en la 0.8.0 no salía nunca; ahora se calcula con las coordenadas del anuncio.
 - Con eso funcionan de verdad el orden «Más cerca» y «Ocultar lo que está más lejos del radio», que en la 0.8.0 no hacían nada.
 - Se instala encima de la versión anterior sin perder nada.

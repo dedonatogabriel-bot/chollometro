@@ -35,7 +35,7 @@ export function Ajustes({ aj, onAj, sync, sincronizando, onToken, onSincronizar,
 
         <Caja titulo="Mi zona">
           <p className="mb-2 text-[13px] text-tenue">
-            Wallapop busca solo dentro del radio.{' '}
+            Wallapop busca dentro del radio; si no hay nada, enseña lo del resto de España con envío.{' '}
             {ubicacionDePostal(aj.cp) ? `Zona: ${ubicacionDePostal(aj.cp)!.nombre}.` : 'Código postal no reconocido.'} Las demás fuentes no dicen la distancia: sus anuncios se mantienen.
           </p>
           <div className="flex gap-2">

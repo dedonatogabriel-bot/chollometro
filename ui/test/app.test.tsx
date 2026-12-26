@@ -63,6 +63,19 @@ describe('App', () => {
     expect(screen.queryByText('iPhone 13 128GB')).toBeNull();
   });
 
+  it('si Wallapop no tiene nada en el radio, enseña los de fuera con envío y lo avisa', async () => {
+    localStorage.setItem('chollometro.ajustes.v1', JSON.stringify({ cp: '15002' }));
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).includes('distance_in_km') ? new Response('{"data":{"section":{"payload":{"items":[]}}}}', { status: 200 }) : base(url)));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(screen.getAllByText('iPhone 13 128GB').length).toBeGreaterThan(0));
+    expect(screen.getByText(/no tiene nada a menos de 50 km de 15002/)).toBeTruthy();
+  });
+
   it('al pulsar un anuncio abre la ficha con veredicto, desglose y negociación', async () => {
     const user = userEvent.setup();
     render(<App />);

@@ -56,6 +56,8 @@ export interface Filtros {
   lat?: number;
   lon?: number;
   radioKm?: number;
+  /** Si dentro del radio no hay nada, buscar en toda España lo que admite envío (solo en búsquedas al momento). */
+  ampliarSiVacio?: boolean;
   orden?: 'relevancia' | 'recientes' | 'precio_asc' | 'precio_desc';
 }
 
@@ -111,6 +113,8 @@ export interface ResultadoFuente {
   ms: number;
   anuncios: Anuncio[];
   error?: string;
+  /** No había nada dentro del radio: estos anuncios son de fuera de la zona y admiten envío. */
+  ampliada?: boolean;
   /** Total que dice la plataforma, si lo dice. */
   total?: number;
 }

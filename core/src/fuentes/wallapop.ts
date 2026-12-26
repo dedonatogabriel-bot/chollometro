@@ -88,20 +88,27 @@ export const wallapop: Fuente = {
   metodos: ['http'],
   buscar(consulta, filtros, ctx, metodo = 'http') {
     return ejecutar('wallapop', metodo, ctx, async () => {
-      const r = await pedir(ctx.http, {
-        url: urlBusquedaWallapop(consulta, filtros),
-        headers: {
-          'User-Agent': CABECERAS_NAVEGADOR['User-Agent']!,
-          Accept: 'application/json, text/plain, */*',
-          'Accept-Language': 'es-ES,es;q=0.9',
-          'x-deviceos': '0',
-          Origin: 'https://es.wallapop.com',
-          Referer: 'https://es.wallapop.com/',
-        },
-      });
-      const json = jsonDe(r, 'Wallapop');
       const origen = filtros.lat != null && filtros.lon != null ? { lat: filtros.lat, lon: filtros.lon } : undefined;
-      return { status: r.status, anuncios: filtrarPrecio(parseWallapop(json, origen), filtros.precioMin, filtros.precioMax) };
+      const pagina = async (f: typeof filtros) => {
+        const r = await pedir(ctx.http, {
+          url: urlBusquedaWallapop(consulta, f),
+          headers: {
+            'User-Agent': CABECERAS_NAVEGADOR['User-Agent']!,
+            Accept: 'application/json, text/plain, */*',
+            'Accept-Language': 'es-ES,es;q=0.9',
+            'x-deviceos': '0',
+            Origin: 'https://es.wallapop.com',
+            Referer: 'https://es.wallapop.com/',
+          },
+        });
+        const json = jsonDe(r, 'Wallapop');
+        return { status: r.status, anuncios: filtrarPrecio(parseWallapop(json, origen), filtros.precioMin, filtros.precioMax) };
+      };
+      const cerca = await pagina(filtros);
+      if (cerca.anuncios.length || !filtros.ampliarSiVacio || !origen || !filtros.radioKm) return cerca;
+      const lejos = await pagina({ ...filtros, radioKm: undefined });
+      const conEnvio = lejos.anuncios.filter((a) => a.aceptaEnvio);
+      return { status: lejos.status, anuncios: conEnvio, ampliada: conEnvio.length > 0 };
     });
   },
 };

@@ -123,7 +123,7 @@ export function App() {
       setTotal(undefined);
       setAj({ ultimaBusqueda: q });
       const t0 = performance.now();
-      const filtros: Filtros = { precioMin: min ? Number(min) : undefined, precioMax: max ? Number(max) : undefined, ...filtrosZona };
+      const filtros: Filtros = { precioMin: min ? Number(min) : undefined, precioMax: max ? Number(max) : undefined, ...filtrosZona, ...(filtrosZona.radioKm ? { ampliarSiVacio: true } : {}) };
       const activas = (Object.keys(aj.fuentes) as FuenteId[]).filter((x) => aj.fuentes[x]);
       await buscarEnTodas(q, filtros, ctx, {
         fuentes: activas,
@@ -162,6 +162,8 @@ export function App() {
   }, [resultados, buscado, perfil, excluir]);
 
   const marcas = gd.estado.marcas;
+  // Nada dentro del radio: lo que llega es de fuera y con envío, así que el filtro de cercanía no se aplica.
+  const ampliada = !!resultados.wallapop?.ampliada;
   const lista = useMemo(() => {
     let l = analisis.analizados;
     if (grupoSel !== 'todos') l = l.filter((a) => a.grupo === grupoSel);
@@ -169,7 +171,7 @@ export function App() {
     if (!verDescartados) l = l.filter((a) => marcas?.[a.anuncio.id]?.e !== 'descartado');
     if (corte === 'favoritos') l = l.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
-    if (aj.soloCerca && filtrosZona.lat != null) l = l.filter((a) => a.anuncio.distanciaKm == null || a.anuncio.distanciaKm <= aj.radioKm * MARGEN_RADIO);
+    if (aj.soloCerca && filtrosZona.lat != null && !ampliada) l = l.filter((a) => a.anuncio.distanciaKm == null || a.anuncio.distanciaKm <= aj.radioKm * MARGEN_RADIO);
     if (corte === 'chollos') l = l.filter((a) => a.etiqueta === 'chollo');
     if (corte === 'buenos') l = l.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio');
     const o = [...l];
@@ -177,7 +179,7 @@ export function App() {
     else if (orden === 'cerca') o.sort((a, b) => (a.anuncio.distanciaKm ?? Infinity) - (b.anuncio.distanciaKm ?? Infinity));
     else if (orden === 'recientes') o.sort((a, b) => (b.anuncio.publicado ?? 0) - (a.anuncio.publicado ?? 0));
     return o;
-  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango, aj.soloCerca, aj.radioKm, filtrosZona]);
+  }, [analisis, ocultarRiesgo, corte, orden, verDescartados, marcas, grupoSel, rango, aj.soloCerca, aj.radioKm, filtrosZona, ampliada]);
 
   const selBase = lista.find((a) => a.anuncio.id === selId) ?? analisis.analizados.find((a) => a.anuncio.id === selId);
   // Detalle bajo demanda (todas las fotos y la descripción), solo para el anuncio abierto.
@@ -308,11 +310,16 @@ export function App() {
           Hay una versión nueva ({nueva.v}). <button className="font-bold underline" onClick={() => plat.abrir(nueva.url)}>Descargarla</button>
         </p>
       )}
+      {ampliada && (
+        <p className="mx-4 mt-2 rounded-[10px] border border-borde bg-panel2 p-2.5 text-[13px] md:mx-5">
+          Wallapop no tiene nada a menos de {aj.radioKm} km de {aj.cp}. Te enseño los del resto de España que admiten envío.
+        </p>
+      )}
       {fallos.length > 0 && (
         <div className="mx-4 mt-2 rounded-[10px] border border-riesgo/40 bg-riesgofondo p-3 text-[13px] text-riesgo md:mx-5">
           {fallos.map((r) => (
             <p key={r.fuente} className="mb-1">
-              <strong>{NOMBRE_FUENTE[r.fuente]}</strong> <span>✘</span> {r.ok ? 'respondió sin anuncios' : r.error}
+              <strong>{NOMBRE_FUENTE[r.fuente]}</strong> <span>✘</span> {r.ok ? 'no tiene anuncios para esta búsqueda' : r.error}
               {SITIO[r.fuente] && /403|bloquead|captcha|Just a moment|Pardon|verificación/i.test(r.error ?? '') && (
                 <button className="ml-2 min-h-8 rounded-[10px] bg-tinta px-3 font-semibold text-sobretinta" onClick={() => plat.abrir(SITIO[r.fuente]!)}>Abrir {NOMBRE_FUENTE[r.fuente]} para verificar</button>
               )}

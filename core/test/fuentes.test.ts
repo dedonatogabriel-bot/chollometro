@@ -58,6 +58,19 @@ describe('contrato: Wallapop', () => {
     const sinCoordenadas = { items: [{ ...json.data.section.payload.items[0], location: { city: 'Madrid' } }] };
     expect(parseWallapop(sinCoordenadas, { lat: 40.4168, lon: -3.7038 })[0]!.distanciaKm).toBeUndefined();
   });
+  it('sin nada en el radio, busca en toda España lo que admite envío solo si se pide', async () => {
+    const urls: string[] = [];
+    const vacia = JSON.stringify({ data: { section: { payload: { title: 'No hay resultados', items: [] } } } });
+    const http: HttpFn = async (p) => { urls.push(p.url); return { status: 200, headers: {}, body: p.url.includes('distance_in_km') ? vacia : fx('wallapop.json') }; };
+    const zona = { lat: 43.3715, lon: -8.399, radioKm: 50 };
+    const estricta = await wallapop.buscar('steam deck', zona, { http });
+    expect(estricta).toMatchObject({ ok: true, anuncios: [] });
+    expect(urls).toHaveLength(1);
+    const amplia = await wallapop.buscar('steam deck', { ...zona, ampliarSiVacio: true }, { http });
+    expect(amplia.ampliada).toBe(true);
+    expect(amplia.anuncios.map((a) => a.id)).toEqual(['wallapop:abc123']); // la funda de Bilbao no admite envío
+    expect(amplia.anuncios[0]!.distanciaKm).toBeGreaterThan(400);
+  });
   it('avisa claramente si cambia el formato', () => {
     expect(() => parseWallapop({ otra: 1 })).toThrow(/formato/);
   });
