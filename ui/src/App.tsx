@@ -32,6 +32,9 @@ const REPO = 'dedonatogabriel-bot/chollometro';
 /** Si una web pide verificación («¿eres humano?»), abrirla en el navegador la resuelve y se guardan las cookies. */
 const SITIO: Partial<Record<string, string>> = { milanuncios: 'https://www.milanuncios.com/', todocoleccion: 'https://www.todocoleccion.net/', backmarket: 'https://www.backmarket.es/', vinted: 'https://www.vinted.es/' };
 
+/** Las coordenadas de los anuncios son aproximadas: sin margen se perderían los del borde que Wallapop sí da por buenos. */
+const MARGEN_RADIO = 1.1;
+
 export function App() {
   const escritorio = useEscritorio();
   const ancho = useAncho();
@@ -166,7 +169,7 @@ export function App() {
     if (!verDescartados) l = l.filter((a) => marcas?.[a.anuncio.id]?.e !== 'descartado');
     if (corte === 'favoritos') l = l.filter((a) => marcas?.[a.anuncio.id]?.e === 'fav');
     if (ocultarRiesgo) l = l.filter((a) => !a.banderas.some((b) => b.grave));
-    if (aj.soloCerca && filtrosZona.lat != null) l = l.filter((a) => a.anuncio.distanciaKm == null || a.anuncio.distanciaKm <= aj.radioKm);
+    if (aj.soloCerca && filtrosZona.lat != null) l = l.filter((a) => a.anuncio.distanciaKm == null || a.anuncio.distanciaKm <= aj.radioKm * MARGEN_RADIO);
     if (corte === 'chollos') l = l.filter((a) => a.etiqueta === 'chollo');
     if (corte === 'buenos') l = l.filter((a) => a.etiqueta === 'chollo' || a.etiqueta === 'buen_precio');
     const o = [...l];

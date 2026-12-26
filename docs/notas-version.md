@@ -1,3 +1,9 @@
+## Chollómetro 0.8.1 — Distancia de los anuncios de Wallapop
+
+- Los anuncios de Wallapop ya muestran a cuántos kilómetros están. Wallapop no envía la distancia, así que en la 0.8.0 no salía nunca; ahora se calcula con las coordenadas del anuncio.
+- Con eso funcionan de verdad el orden «Más cerca» y «Ocultar lo que está más lejos del radio», que en la 0.8.0 no hacían nada.
+- Se instala encima de la versión anterior sin perder nada.
+
 ## Chollómetro 0.8.0 — Búsqueda cerca de casa
 
 - Nuevo en Ajustes: «Mi zona», con tu código postal (viene el 15002 de A Coruña) y un radio de 10 a 500 km.

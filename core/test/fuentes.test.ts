@@ -42,12 +42,21 @@ describe('contrato: Wallapop', () => {
       precio: 350,
       aceptaEnvio: true,
       ubicacion: 'Madrid 28001',
-      distanciaKm: 2.5,
       url: 'https://es.wallapop.com/item/iphone-13-128gb-123',
       fotos: ['https://cdn.wallapop.com/b.jpg'],
     });
     expect(a[1]!.reservado).toBe(true);
     expect(a[1]!.aceptaEnvio).toBe(false);
+  });
+  it('calcula la distancia con las coordenadas del anuncio (la API no la da)', async () => {
+    const json = JSON.parse(fx('wallapop.json'));
+    expect(parseWallapop(json)[0]!.distanciaKm).toBeUndefined();
+    const http: HttpFn = async () => ({ status: 200, headers: {}, body: JSON.stringify(json) });
+    const r = await wallapop.buscar('iphone', { lat: 40.4168, lon: -3.7038, radioKm: 50 }, { http });
+    expect(r.anuncios[0]!.distanciaKm).toBeCloseTo(3.1, 1);
+    expect(r.anuncios[1]!.distanciaKm).toBeGreaterThan(300);
+    const sinCoordenadas = { items: [{ ...json.data.section.payload.items[0], location: { city: 'Madrid' } }] };
+    expect(parseWallapop(sinCoordenadas, { lat: 40.4168, lon: -3.7038 })[0]!.distanciaKm).toBeUndefined();
   });
   it('avisa claramente si cambia el formato', () => {
     expect(() => parseWallapop({ otra: 1 })).toThrow(/formato/);
