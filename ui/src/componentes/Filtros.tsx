@@ -76,6 +76,7 @@ export function CampoOrden({ f, onF, className = '' }: Pick<Props, 'f' | 'onF'> 
       <option value="nota">Mejor nota</option>
       <option value="precio">Más baratos</option>
       <option value="recientes">Más recientes</option>
+      <option value="cerca">Más cerca</option>
     </select>
   );
 }

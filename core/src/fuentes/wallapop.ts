@@ -1,5 +1,6 @@
 import type { Anuncio, Fuente } from '../tipos';
 import { CABECERAS_NAVEGADOR, jsonDe, pedir, qs } from '../util/red';
+import { distanciaKm, type Punto } from '../util/geo';
 import { conHttps, ejecutar, estadoDesdeTexto, fecha, filtrarPrecio, leer, num, str } from './comun';
 
 const ORDEN: Record<string, string | undefined> = {
@@ -38,7 +39,11 @@ function listaItems(json: unknown): unknown[] {
   throw new Error('Wallapop: no encuentro la lista de anuncios en la respuesta (¿ha cambiado el formato?)');
 }
 
-export function parseWallapop(json: unknown): Anuncio[] {
+/**
+ * La API no devuelve la distancia, solo las coordenadas (aproximadas) de cada anuncio:
+ * con `origen` se calcula aquí. Sin origen no se pone, para no medir desde un sitio que nadie ha elegido.
+ */
+export function parseWallapop(json: unknown, origen?: Punto): Anuncio[] {
   return listaItems(json).map((it): Anuncio => {
     const o = it as Record<string, unknown>;
     const id = str(o.id) ?? '';
@@ -51,7 +56,8 @@ export function parseWallapop(json: unknown): Anuncio[] {
     const slug = str(o.web_slug);
     const ciudad = str(leer(o, 'location.city'));
     const cp = str(leer(o, 'location.postal_code'));
-    const dist = num(o.distance);
+    const lat = num(leer(o, 'location.latitude'));
+    const lon = num(leer(o, 'location.longitude'));
     return {
       id: `wallapop:${id}`,
       fuente: 'wallapop',
@@ -61,7 +67,7 @@ export function parseWallapop(json: unknown): Anuncio[] {
       precio,
       aceptaEnvio: Boolean(leer(o, 'shipping.user_allows_shipping') ?? leer(o, 'shipping.item_is_shippable')),
       ubicacion: [ciudad, cp].filter(Boolean).join(' ') || undefined,
-      distanciaKm: dist != null ? (dist > 1000 ? dist / 1000 : dist) : undefined,
+      distanciaKm: origen && lat != null && lon != null ? distanciaKm(origen, { lat, lon }) : undefined,
       estado: estadoDesdeTexto(str(leer(o, 'condition.text')) ?? str(o.condition)),
       estadoTexto: str(leer(o, 'condition.text')) ?? str(o.condition),
       fotos,
@@ -82,19 +88,27 @@ export const wallapop: Fuente = {
   metodos: ['http'],
   buscar(consulta, filtros, ctx, metodo = 'http') {
     return ejecutar('wallapop', metodo, ctx, async () => {
-      const r = await pedir(ctx.http, {
-        url: urlBusquedaWallapop(consulta, filtros),
-        headers: {
-          'User-Agent': CABECERAS_NAVEGADOR['User-Agent']!,
-          Accept: 'application/json, text/plain, */*',
-          'Accept-Language': 'es-ES,es;q=0.9',
-          'x-deviceos': '0',
-          Origin: 'https://es.wallapop.com',
-          Referer: 'https://es.wallapop.com/',
-        },
-      });
-      const json = jsonDe(r, 'Wallapop');
-      return { status: r.status, anuncios: filtrarPrecio(parseWallapop(json), filtros.precioMin, filtros.precioMax) };
+      const origen = filtros.lat != null && filtros.lon != null ? { lat: filtros.lat, lon: filtros.lon } : undefined;
+      const pagina = async (f: typeof filtros) => {
+        const r = await pedir(ctx.http, {
+          url: urlBusquedaWallapop(consulta, f),
+          headers: {
+            'User-Agent': CABECERAS_NAVEGADOR['User-Agent']!,
+            Accept: 'application/json, text/plain, */*',
+            'Accept-Language': 'es-ES,es;q=0.9',
+            'x-deviceos': '0',
+            Origin: 'https://es.wallapop.com',
+            Referer: 'https://es.wallapop.com/',
+          },
+        });
+        const json = jsonDe(r, 'Wallapop');
+        return { status: r.status, anuncios: filtrarPrecio(parseWallapop(json, origen), filtros.precioMin, filtros.precioMax) };
+      };
+      const cerca = await pagina(filtros);
+      if (cerca.anuncios.length || !filtros.ampliarSiVacio || !origen || !filtros.radioKm) return cerca;
+      const lejos = await pagina({ ...filtros, radioKm: undefined });
+      const conEnvio = lejos.anuncios.filter((a) => a.aceptaEnvio);
+      return { status: lejos.status, anuncios: conEnvio, ampliada: conEnvio.length > 0 };
     });
   },
 };

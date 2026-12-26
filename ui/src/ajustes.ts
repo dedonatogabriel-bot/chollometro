@@ -9,6 +9,11 @@ export interface Ajustes {
   ultimaBusqueda: string;
   tema: Tema;
   vista: 'lista' | 'tabla' | 'mercado';
+  /** Código postal de casa; de aquí salen las coordenadas para buscar cerca. */
+  cp: string;
+  radioKm: number;
+  /** Quitar los anuncios que se sabe que están más lejos que el radio. */
+  soloCerca: boolean;
 }
 
 const POR_DEFECTO: Ajustes = {
@@ -18,6 +23,9 @@ const POR_DEFECTO: Ajustes = {
   ultimaBusqueda: '',
   tema: 'sistema',
   vista: 'lista',
+  cp: '15002',
+  radioKm: 50,
+  soloCerca: true,
 };
 const CLAVE = 'chollometro.ajustes.v1';
 

@@ -11,6 +11,7 @@ const fx = (n: string) => readFileSync(join(__dirname, '../../core/test/fixtures
 beforeEach(() => {
   vaciarCache();
   localStorage.clear();
+  localStorage.setItem('chollometro.ajustes.v1', JSON.stringify({ cp: '28001' })); // los anuncios de prueba están en Madrid
   // Wallapop y Vinted responden; el resto da 403 (como desde un servidor).
   vi.stubGlobal(
     'fetch',
@@ -43,6 +44,36 @@ describe('App', () => {
     expect(screen.getAllByRole('img', { name: /Puntuación \d+ sobre 100/ }).length).toBeGreaterThanOrEqual(2);
     // las fuentes que fallan salen marcadas
     await waitFor(() => expect(screen.getAllByText('✘').length).toBeGreaterThan(0));
+  });
+
+  it('muestra la distancia de los anuncios de Wallapop y oculta los que están fuera del radio', async () => {
+    const buscar = async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
+      await user.click(screen.getByRole('button', { name: 'Buscar' }));
+      await waitFor(() => expect(screen.getAllByText('iphone 13 128gb perfecto estado 86%').length).toBeGreaterThan(0));
+    };
+    await buscar();
+    await waitFor(() => expect(screen.getAllByText('3.1 km').length).toBeGreaterThan(0));
+    cleanup();
+    localStorage.setItem('chollometro.ajustes.v1', JSON.stringify({ cp: '15002' }));
+    await buscar();
+    await waitFor(() => expect(screen.getAllByText('✘').length).toBeGreaterThan(0));
+    expect(screen.queryByText('iPhone 13 128GB')).toBeNull();
+  });
+
+  it('si Wallapop no tiene nada en el radio, enseña los de fuera con envío y lo avisa', async () => {
+    localStorage.setItem('chollometro.ajustes.v1', JSON.stringify({ cp: '15002' }));
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).includes('distance_in_km') ? new Response('{"data":{"section":{"payload":{"items":[]}}}}', { status: 200 }) : base(url)));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByPlaceholderText(/qué chollo buscas/i), 'iphone 13');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(screen.getAllByText('iPhone 13 128GB').length).toBeGreaterThan(0));
+    expect(screen.getByText(/no tiene nada a menos de 50 km de 15002/)).toBeTruthy();
   });
 
   it('al pulsar un anuncio abre la ficha con veredicto, desglose y negociación', async () => {

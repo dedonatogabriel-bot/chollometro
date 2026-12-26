@@ -42,12 +42,34 @@ describe('contrato: Wallapop', () => {
       precio: 350,
       aceptaEnvio: true,
       ubicacion: 'Madrid 28001',
-      distanciaKm: 2.5,
       url: 'https://es.wallapop.com/item/iphone-13-128gb-123',
       fotos: ['https://cdn.wallapop.com/b.jpg'],
     });
     expect(a[1]!.reservado).toBe(true);
     expect(a[1]!.aceptaEnvio).toBe(false);
+  });
+  it('calcula la distancia con las coordenadas del anuncio (la API no la da)', async () => {
+    const json = JSON.parse(fx('wallapop.json'));
+    expect(parseWallapop(json)[0]!.distanciaKm).toBeUndefined();
+    const http: HttpFn = async () => ({ status: 200, headers: {}, body: JSON.stringify(json) });
+    const r = await wallapop.buscar('iphone', { lat: 40.4168, lon: -3.7038, radioKm: 50 }, { http });
+    expect(r.anuncios[0]!.distanciaKm).toBeCloseTo(3.1, 1);
+    expect(r.anuncios[1]!.distanciaKm).toBeGreaterThan(300);
+    const sinCoordenadas = { items: [{ ...json.data.section.payload.items[0], location: { city: 'Madrid' } }] };
+    expect(parseWallapop(sinCoordenadas, { lat: 40.4168, lon: -3.7038 })[0]!.distanciaKm).toBeUndefined();
+  });
+  it('sin nada en el radio, busca en toda España lo que admite envío solo si se pide', async () => {
+    const urls: string[] = [];
+    const vacia = JSON.stringify({ data: { section: { payload: { title: 'No hay resultados', items: [] } } } });
+    const http: HttpFn = async (p) => { urls.push(p.url); return { status: 200, headers: {}, body: p.url.includes('distance_in_km') ? vacia : fx('wallapop.json') }; };
+    const zona = { lat: 43.3715, lon: -8.399, radioKm: 50 };
+    const estricta = await wallapop.buscar('steam deck', zona, { http });
+    expect(estricta).toMatchObject({ ok: true, anuncios: [] });
+    expect(urls).toHaveLength(1);
+    const amplia = await wallapop.buscar('steam deck', { ...zona, ampliarSiVacio: true }, { http });
+    expect(amplia.ampliada).toBe(true);
+    expect(amplia.anuncios.map((a) => a.id)).toEqual(['wallapop:abc123']); // la funda de Bilbao no admite envío
+    expect(amplia.anuncios[0]!.distanciaKm).toBeGreaterThan(400);
   });
   it('avisa claramente si cambia el formato', () => {
     expect(() => parseWallapop({ otra: 1 })).toThrow(/formato/);

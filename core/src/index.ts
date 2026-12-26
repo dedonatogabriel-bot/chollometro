@@ -7,3 +7,4 @@ export * from './buscador';
 export * from './analisis';
 export * from './guardadas';
 export * from './sync';
+export * from './util/geo';

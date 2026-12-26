@@ -7,7 +7,7 @@ export async function ejecutar(
   fuente: FuenteId,
   metodo: Metodo,
   ctx: Contexto,
-  fn: () => Promise<{ anuncios: Anuncio[]; total?: number; status?: number }>,
+  fn: () => Promise<{ anuncios: Anuncio[]; total?: number; status?: number; ampliada?: boolean }>,
 ): Promise<ResultadoFuente> {
   const ahora = ctx.ahora ?? Date.now;
   const t0 = ahora();

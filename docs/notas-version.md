@@ -1,3 +1,20 @@
+## Chollómetro 0.8.1 — Wallapop: búsquedas sin anuncios y distancia
+
+- Si Wallapop no tiene nada dentro de tu radio, la búsqueda al momento enseña los anuncios del resto de España que admiten envío, y te lo avisa. En la 0.8.0 solo salía «respondió sin anuncios».
+- Las búsquedas guardadas y sus avisos siguen limitados a tu radio.
+- Los anuncios de Wallapop ya muestran a cuántos kilómetros están. Wallapop no envía la distancia, así que en la 0.8.0 no salía nunca; ahora se calcula con las coordenadas del anuncio.
+- Con eso funcionan de verdad el orden «Más cerca» y «Ocultar lo que está más lejos del radio», que en la 0.8.0 no hacían nada.
+- Se instala encima de la versión anterior sin perder nada.
+
+## Chollómetro 0.8.0 — Búsqueda cerca de casa
+
+- Nuevo en Ajustes: «Mi zona», con tu código postal (viene el 15002 de A Coruña) y un radio de 10 a 500 km.
+- Wallapop busca solo dentro del radio, también en las búsquedas guardadas y sus avisos.
+- Nuevo orden «Más cerca», y cada anuncio con distancia la muestra en kilómetros.
+- Se puede ocultar lo que se sabe que está fuera del radio. Vinted, Milanuncios, eBay, Todocolección y Back Market no dicen la distancia, así que sus anuncios se mantienen.
+- Las distancias son aproximadas: salen del código postal, y fuera del 15002 se toma la capital de la provincia.
+- Se instala encima de la versión anterior sin perder nada.
+
 ## Chollómetro 0.7.3 — Botón «Abrir el anuncio» entero en el móvil
 
 - El botón fijo de la ficha ya se ve entero, por encima de la barra de gestos de Android. Antes la app medía la pantalla más la barra de estado, así que el pie (y también la barra de navegación de abajo) quedaba medio escondido.
